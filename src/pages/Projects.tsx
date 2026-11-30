@@ -28,7 +28,7 @@ export function Projects() {
                 <Badge tone="gray">Fictional demo client</Badge>
               </h2>
             )}
-            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {projects
                 .filter((p) => p.clientId === c.id)
                 .map((p) => {

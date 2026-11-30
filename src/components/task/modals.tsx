@@ -174,7 +174,7 @@ export function RequestChangesModal({ task, open, onClose, prefill }: { task: Ta
         </>
       }
     >
-      <div className="grid gap-5 md:grid-cols-[200px_1fr]">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[200px_minmax(0,1fr)]">
         <div className="hidden md:block">
           <FilePreviewForVersion task={task} />
         </div>

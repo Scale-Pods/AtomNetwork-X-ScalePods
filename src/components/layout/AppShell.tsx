@@ -69,7 +69,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="rounded-lg p-2 text-muted transition hover:bg-soft hover:text-ink"
+      className="hidden rounded-lg p-2 text-muted transition hover:bg-soft hover:text-ink sm:inline-flex"
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={dark ? 'Light theme' : 'Dark theme'}
     >
@@ -211,7 +211,8 @@ function RoleSwitcher() {
         role === r ? (r === 'atom' ? 'bg-brand-600 text-on-brand shadow-sm' : 'bg-violet-600 text-white shadow-sm') : 'text-muted hover:text-ink',
       )}
     >
-      {label}
+      <span className="sm:hidden">{label.replace(' View', '')}</span>
+      <span className="hidden sm:inline">{label}</span>
     </button>
   )
   return (

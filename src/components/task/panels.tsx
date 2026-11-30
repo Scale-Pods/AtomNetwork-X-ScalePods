@@ -46,7 +46,7 @@ export function BriefPanel({ task }: { task: Task }) {
   const refs = visibleFiles(state, task, role).filter((f) => f.kind === 'reference')
   const [preview, setPreview] = useState<FileRef | null>(null)
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <section>
           <SectionTitle>Original brief</SectionTitle>
@@ -192,7 +192,7 @@ export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpl
       </div>
 
       {compare && previous ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[previous, latest].map((v) => (
             <figure key={v.number} className={cx('overflow-hidden rounded-2xl border', v === latest ? 'border-emerald-300 ring-2 ring-emerald-100' : 'border-line')}>
               <button onClick={() => setPreview(fileOf(v) ?? null)} className="block w-full">
@@ -208,7 +208,7 @@ export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpl
           ))}
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
           <figure className={cx('self-start overflow-hidden rounded-2xl border bg-soft', current === latest ? 'border-emerald-300 ring-4 ring-emerald-50' : 'border-line')}>
             <button onClick={() => setPreview(fileOf(current) ?? null)} className="group relative block w-full" aria-label="Open full preview">
               <FilePreview file={fileOf(current)} controls className="max-h-[520px] w-full" />
@@ -504,7 +504,7 @@ export function ApprovalsPanel({
           </div>
           <div className="flex flex-wrap gap-2">{actions}</div>
         </div>
-        <ol className="mt-5 grid gap-2 sm:grid-cols-4">
+        <ol className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-4">
           {order.map((s) => {
             const active = task.approvalStatus === s
             return (

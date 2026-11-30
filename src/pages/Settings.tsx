@@ -45,7 +45,7 @@ export function Settings() {
   return (
     <>
       <PageHeader title="Settings" subtitle={role === 'atom' ? 'Workspace members, permissions, deployment requirements and demo controls.' : 'How access to this workspace is controlled.'} />
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">
           {sections.map((s) => (
             <button

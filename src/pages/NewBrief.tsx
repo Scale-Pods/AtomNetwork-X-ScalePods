@@ -141,7 +141,7 @@ export function NewBrief() {
       >
         <section className="card p-5 sm:p-6">
           <h2 className="mb-4 text-sm font-semibold tracking-wide text-muted uppercase">Project details</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Client / project" required>
               <select value={form.projectId} onChange={(e) => set('projectId', e.target.value)} className="field">
                 {grouped.map((g) => (
@@ -214,7 +214,7 @@ export function NewBrief() {
 
         <section className="card p-5 sm:p-6">
           <h2 className="mb-4 text-sm font-semibold tracking-wide text-muted uppercase">{isClient ? 'Timing' : 'Assignment details'}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {!isClient && (
               <Field label="Assigned creative team member" hint="Leave empty to assign later.">
                 <select value={form.assigneeId ?? ''} onChange={(e) => set('assigneeId', e.target.value)} className="field">

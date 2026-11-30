@@ -304,6 +304,8 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
               const onClick =
                 a.do === 'assign'
                   ? () => document.querySelector<HTMLSelectElement>('select[aria-label="Assigned team member"]')?.focus()
+                  : a.do === 'mark-assigned'
+                    ? () => run((s) => moveTask(s, task.id, 'assigned', actor), 'Marked as assigned')
                   : a.do === 'start'
                     ? () => run((s) => moveTask(s, task.id, 'in_progress', actor), 'Work started')
                     : a.do === 'feedback'
@@ -381,7 +383,9 @@ function nextAction(task: Task, openFeedback: number): NextAction | null {
   const v = latestVersion(task)
   switch (task.status) {
     case 'brief_received':
-      return { title: 'Assign this brief', body: 'Pick the designer who will own it. It moves to Assigned automatically.', icon: UserPlus, tone: 'atom', actions: [{ label: 'Choose owner', do: 'assign', icon: UserPlus }] }
+      return task.assigneeId
+        ? { title: 'Brief received and owner chosen', body: 'Confirm the assignment, or start work straight away.', icon: UserPlus, tone: 'atom', actions: [{ label: 'Mark as assigned', do: 'mark-assigned', icon: UserPlus, variant: 'secondary' }, { label: 'Start work', do: 'start', icon: Play }] }
+        : { title: 'Assign this brief', body: 'Pick the designer who will own it. It moves to Assigned automatically.', icon: UserPlus, tone: 'atom', actions: [{ label: 'Choose owner', do: 'assign', icon: UserPlus }] }
     case 'assigned':
       return { title: 'Ready to start', body: 'Start work, or upload the first rendition straight away.', icon: Play, tone: 'atom', actions: [{ label: 'Start work', do: 'start', icon: Play, variant: 'secondary' }, { label: 'Upload Version 1', do: 'upload', icon: Upload }] }
     case 'in_progress':
@@ -517,7 +521,7 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
         </section>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           <section className="card p-5 sm:p-6">
             <VersionsPanel task={task} />

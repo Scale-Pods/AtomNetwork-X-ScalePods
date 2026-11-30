@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { LayoutGrid, List, Plus, Search, SearchX, X } from 'lucide-react'
 import type { Status, Task } from '../domain/types'
@@ -29,7 +29,7 @@ export function Pipeline() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [view, setView] = useState<'board' | 'list'>('board')
-  const [dragId, setDragId] = useState<string | null>(null)
+  const dragRef = useRef<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
   const q = params.get('q') ?? ''
@@ -72,11 +72,12 @@ export function Pipeline() {
 
   const activeFilters = [q, project, status, assignee, due, waiting].filter((v) => v && v !== 'all').length + (group ? 1 : 0)
 
-  const onDrop = (to: Status) => {
+  const onDrop = (to: Status, e: React.DragEvent) => {
     setOver(null)
-    if (!dragId) return
-    const t = state.tasks.find((x) => x.id === dragId)
-    setDragId(null)
+    const id = dragRef.current ?? e.dataTransfer.getData('text/plain')
+    dragRef.current = null
+    if (!id) return
+    const t = state.tasks.find((x) => x.id === id)
     if (!t || t.status === to) return
     const check = canMoveTo(t, to, role)
     if (!check.ok) {
@@ -214,7 +215,10 @@ export function Pipeline() {
                   setOver(col.id)
                 }}
                 onDragLeave={() => setOver((o) => (o === col.id ? null : o))}
-                onDrop={() => role === 'atom' && onDrop(col.id as Status)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (role === 'atom') onDrop(col.id as Status, e)
+                }}
                 className={cx(
                   'flex w-64 shrink-0 flex-col rounded-2xl border p-2 transition',
                   role === 'client' && 'min-w-56 flex-1',
@@ -238,7 +242,8 @@ export function Pipeline() {
                       draggable={role === 'atom'}
                       onDragStart={(e) => {
                         e.dataTransfer.effectAllowed = 'move'
-                        setDragId(t.id)
+                        e.dataTransfer.setData('text/plain', t.id)
+                        dragRef.current = t.id
                       }}
                     />
                   ))}

@@ -165,9 +165,12 @@ export function visibleComments(state: WorkspaceState, taskId: string, role: Rol
 }
 
 export function visibleActivity(state: WorkspaceState, taskId: string | null, role: Role): Activity[] {
-  return state.activity.filter(
+  const list = state.activity.filter(
     (a) => (taskId === null || a.taskId === taskId) && (role === 'atom' || a.visibility === 'all'),
   )
+  if (role === 'atom') return list
+  // How Atom logged a brief (WhatsApp, email, meeting) is internal bookkeeping.
+  return list.map((a) => (/^Brief (received \(logged|logged \(received)/.test(a.message) ? { ...a, message: 'Brief received' } : a))
 }
 
 export function visibleFiles(state: WorkspaceState, task: Task, role: Role): FileRef[] {

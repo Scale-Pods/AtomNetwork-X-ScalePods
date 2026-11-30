@@ -89,14 +89,14 @@ function AtomOverview() {
           </>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Awaiting Creative Development" value={by((t) => DEV.includes(t.status)).length} icon={Palette} tone="indigo" hint="Briefs, assigned and in progress" onClick={() => navigate('/pipeline?group=development')} />
         <Stat label="Awaiting Client Review" value={by((t) => t.status === 'client_review').length} icon={Eye} tone="violet" hint="With the client right now" onClick={() => navigate('/pipeline?status=client_review')} />
         <Stat label="Revision Requested" value={by((t) => t.status === 'revision_required').length} icon={RefreshCw} tone="rose" hint="Feedback to action" onClick={() => navigate('/pipeline?status=revision_required')} />
         <Stat label="Approved / Delivered" value={by((t) => t.status === 'approved' || t.status === 'delivered').length} icon={CircleCheck} tone="emerald" hint={`${by((t) => t.status === 'approved').length} ready to deliver`} onClick={() => navigate('/approvals')} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <section className="card overflow-hidden xl:col-span-2">
           <div className="flex items-center justify-between px-5 pt-5">
             <SectionTitle>Recent creative assignments</SectionTitle>
@@ -162,7 +162,7 @@ function ClientOverview() {
       {awaiting.length > 0 && (
         <section className="mb-6 rounded-2xl border border-violet-200 bg-lav-50 p-5">
           <SectionTitle count={awaiting.length}>Creatives awaiting your review</SectionTitle>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {awaiting.map((t) => (
               <button key={t.id} onClick={() => navigate(`/tasks/${t.id}`)} className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-surface p-4 text-left shadow-card transition hover:shadow-lift">
                 <span className="min-w-0">
@@ -181,14 +181,14 @@ function ClientOverview() {
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Awaiting your review" value={awaiting.length} icon={Eye} tone="violet" onClick={() => navigate('/approvals')} />
         <Stat label="Changes in progress" value={changes.length} icon={PenLine} tone="rose" hint="Atom is applying your feedback" onClick={() => navigate('/pipeline')} />
         <Stat label="In production" value={inProduction.length} icon={Hourglass} tone="slate" onClick={() => navigate('/pipeline')} />
         <Stat label="Approved deliverables" value={approved.length} icon={CircleCheck} tone="emerald" onClick={() => navigate('/files')} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <section className="card overflow-hidden xl:col-span-2">
           <div className="px-5 pt-5">
             <SectionTitle>Recently updated assignments</SectionTitle>
@@ -221,7 +221,7 @@ function ClientOverview() {
         </section>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="card p-5">
           <SectionTitle>Approved deliverables</SectionTitle>
           {approved.length ? (
