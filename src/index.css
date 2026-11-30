@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+
+  --color-ink: #0f172a;
+  --color-body: #334155;
+  --color-muted: #64748b;
+  --color-subtle: #94a3b8;
+  --color-line: #e6e8ef;
+  --color-line-strong: #d6d9e3;
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-soft: #f1f3f9;
+
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c7cbfe;
+  --color-brand-500: #5b5fe6;
+  --color-brand-600: #4743d6;
+  --color-brand-700: #3b35b8;
+  --color-brand-900: #1e1b4b;
+
+  --color-lav-50: #f6f3ff;
+  --color-lav-100: #ede8ff;
+  --color-lav-500: #8b7cf6;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-lift: 0 4px 16px -4px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-pop: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-body;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-100);
+  }
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-surface shadow-card;
+}
+
+@utility field {
+  @apply w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-subtle transition outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-soft disabled:text-muted;
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.toast-in {
+  animation: toast-in 0.22s ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.fade-in {
+  animation: fade-in 0.18s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.pop-in {
+  animation: pop-in 0.18s ease-out;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(91 95 230 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgb(91 95 230 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .fade-in,
+  .pop-in,
+  .pulse-ring {
+    animation: none;
+  }
+}
