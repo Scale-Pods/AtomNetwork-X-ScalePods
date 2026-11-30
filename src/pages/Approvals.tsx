@@ -293,7 +293,7 @@ export function Approvals() {
                   return (
                     <tr key={a.id} className="border-b border-line last:border-0">
                       <td className="py-2.5 pr-3 pl-5">
-                        <Link to={`/tasks/${t.id}?tab=approvals`} className="font-medium text-ink hover:text-brand-700">
+                        <Link to={`/tasks/${t.id}?tab=creative&v=${a.versionNumber}`} className="font-medium text-ink hover:text-brand-700" title={`Open Version ${a.versionNumber}`}>
                           {t.title}
                         </Link>
                         <span className="ml-1.5 text-xs text-muted">V{a.versionNumber}</span>

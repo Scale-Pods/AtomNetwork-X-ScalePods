@@ -27,7 +27,7 @@ export function Projects() {
             {(role === 'atom' || clients.length > 1) && (
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
                 <Building2 className="size-4 text-muted" /> {c.name}
-                <Badge tone="gray">Fictional demo client</Badge>
+                {c.fictional ? <Badge tone="gray">Fictional demo client</Badge> : <Badge tone="emerald">Real sample work</Badge>}
               </h2>
             )}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">

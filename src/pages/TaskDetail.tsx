@@ -177,12 +177,15 @@ type TabId = 'brief' | 'subtasks' | 'creative' | 'feedback' | 'conversation' | '
 function useTab(fallback: TabId) {
   const [params, setParams] = useSearchParams()
   const tab = (params.get('tab') as TabId) || fallback
-  const setTab = (t: TabId) => {
+  const setTab = (t: TabId, version?: number) => {
     const next = new URLSearchParams(params)
     next.set('tab', t)
+    if (version) next.set('v', String(version))
+    else next.delete('v')
     setParams(next, { replace: true })
   }
-  return [tab, setTab] as const
+  const version = Number(params.get('v')) || undefined
+  return [tab, setTab, version] as const
 }
 
 function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog) => void; highlight: boolean }) {
@@ -193,7 +196,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
   const rounds = revisionRounds(state, task.id)
   const openFeedback = state.feedback.filter((f) => f.taskId === task.id && f.status === 'open').length
   const unread = useUnread(task)
-  const [tab, setTab] = useTab(task.versions.length ? 'creative' : 'brief')
+  const [tab, setTab, pickedVersion] = useTab(task.versions.length ? 'creative' : 'brief')
   const designers = state.users.filter((u) => u.org === 'atom')
   const canUpload = !!task.assigneeId && !['client_review', 'approved', 'delivered', 'on_hold'].includes(task.status) && task.status !== 'internal_review'
   const v = latestVersion(task)
@@ -350,10 +353,10 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
         <div className="p-5 sm:p-6">
           {tab === 'brief' && <BriefPanel task={task} />}
           {tab === 'subtasks' && <SubtasksPanel task={task} />}
-          {tab === 'creative' && <VersionsPanel task={task} canUpload={canUpload} onUpload={() => open('upload')} />}
+          {tab === 'creative' && <VersionsPanel task={task} canUpload={canUpload} onUpload={() => open('upload')} initialVersion={pickedVersion} />}
           {tab === 'feedback' && <FeedbackPanel task={task} onUpload={canUpload ? () => open('upload') : undefined} />}
           {tab === 'conversation' && <ConversationPanel task={task} />}
-          {tab === 'approvals' && <ApprovalsPanel task={task} actions={atomApprovalActions} />}
+          {tab === 'approvals' && <ApprovalsPanel task={task} actions={atomApprovalActions} onOpenCreative={(n) => setTab('creative', n)} />}
           {tab === 'activity' && <ActivityPanel task={task} />}
           {tab === 'files' && <FilesPanel task={task} canUpload={canUpload} onUpload={() => open('upload')} />}
         </div>

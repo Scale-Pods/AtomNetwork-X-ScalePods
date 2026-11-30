@@ -44,7 +44,10 @@ export const fileStore = {
 
 const urlCache = new Map<string, string>()
 
+const staticUrl = (src: string) => `${import.meta.env.BASE_URL}${src}`
+
 export async function fileUrl(file: FileRef): Promise<string | null> {
+  if (file.src) return staticUrl(file.src)
   if (file.seedAsset) return seedAssetUrl(file.seedAsset)
   if (!file.blobKey) return null
   const hit = urlCache.get(file.blobKey)
@@ -58,7 +61,8 @@ export async function fileUrl(file: FileRef): Promise<string | null> {
 
 export async function downloadFile(file: FileRef): Promise<void> {
   let blob: Blob | undefined
-  if (file.seedAsset) blob = await seedAssetPng(file.seedAsset)
+  if (file.src) blob = await fetch(staticUrl(file.src)).then((r) => (r.ok ? r.blob() : undefined))
+  else if (file.seedAsset) blob = await seedAssetPng(file.seedAsset)
   else if (file.blobKey) blob = await fileStore.get(file.blobKey)
   if (!blob) throw new Error('This file is no longer available in this browser.')
   const url = URL.createObjectURL(blob)

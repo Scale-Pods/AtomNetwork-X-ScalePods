@@ -1,5 +1,5 @@
 import { ArrowRight, Bot, CalendarDays, CircleCheck, HardDrive, Mail, MessageSquare, PlugZap, Sparkles, Upload, Users, Zap, type LucideIcon } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import type { RuleTrigger } from '../domain/types'
 import { setRuleEnabled } from '../domain/actions'
 import { useStore } from '../state/store'
@@ -20,6 +20,45 @@ const INTEGRATIONS: { name: string; body: string; icon: LucideIcon }[] = [
   { name: 'Slack / Teams', body: 'Post approvals and overdue alerts to a team channel.', icon: MessageSquare },
   { name: 'CRM', body: 'Create a project when a deal is won, and keep account owners updated.', icon: Users },
 ]
+
+/** Every automation run, newest first, taken from the creatives' activity trails. */
+function RecentRuns() {
+  const { state, tasks } = useStore()
+  const ids = new Set(tasks.map((t) => t.id))
+  const runs = state.activity.filter((a) => a.message.startsWith('Automation:') && ids.has(a.taskId)).slice(0, 12)
+  if (!runs.length) return null
+  return (
+    <section className="card mt-8 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Zap className="size-4 text-brand-700" /> Recent runs
+        </p>
+        <span className="text-xs text-muted">Logged on each creative’s activity</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {runs.map((a) => {
+          const t = state.tasks.find((x) => x.id === a.taskId)!
+          return (
+            <li key={a.id}>
+              <Link to={`/tasks/${t.id}?tab=activity`} className="flex items-center gap-3 px-5 py-3 hover:bg-soft/60">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                  <Bot className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-ink">{a.message.replace(/^Automation:\s*/, '')}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {t.code} · {t.title}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{fmtRelative(a.at)}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
   return (
@@ -96,6 +135,8 @@ function AutomationsPage() {
           )
         })}
       </ul>
+
+      <RecentRuns />
 
       <div className="mt-8">
         <SectionTitle>Integrations</SectionTitle>

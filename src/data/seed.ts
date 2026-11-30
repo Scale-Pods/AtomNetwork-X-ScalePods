@@ -14,6 +14,7 @@ import type {
   FileRef,
   Notification,
   Priority,
+  Project,
   Status,
   Subtask,
   Task,
@@ -23,7 +24,7 @@ import type {
 } from '../domain/types'
 
 // Bump when seed data changes so every browser reloads the fresh demo workspace.
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export type Scenario = 'default' | 'lifecycle'
 
@@ -67,6 +68,14 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
       clientId: 'c_northwind',
       color: '#c2410c',
     },
+    {
+      id: 'u_sp',
+      name: 'ScalePods Marketing',
+      title: 'Brand team · Client Reviewer',
+      org: 'client',
+      clientId: 'c_scalepods',
+      color: '#0b1a08',
+    },
   ]
 
   /** Subtask tree: [title, assignee, due in days, done, children]. */
@@ -97,6 +106,12 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     size = 380_000 + ((n * 7919) % 900_000),
   ) => {
     const f: FileRef = { id: id('fil'), taskId, name, mime: 'image/png', size, kind, versionNumber, uploadedBy, uploadedAt, seedAsset }
+    files.push(f)
+    return f.id
+  }
+  /** A real file shipped under public/ (sample creatives, moodboard references). */
+  const sfile = (taskId: string, name: string, src: string, kind: FileRef['kind'], uploadedBy: string, uploadedAt: string, versionNumber?: number, size = 60_000) => {
+    const f: FileRef = { id: id('fil'), taskId, name, mime: 'image/jpeg', size, kind, versionNumber, uploadedBy, uploadedAt, src }
     files.push(f)
     return f.id
   }
@@ -470,7 +485,12 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     act(T, 'u_ishita', at(start - 1, 10, 20), `Task assigned to ${users.find((u) => u.id === assigneeId)!.name}`)
     const f = file(T, `${code.toLowerCase()}-final.png`, asset, 'final', assigneeId, at(delivered - 2, 12), 1 + rounds)
     apv(T, 1 + rounds, 'sent_to_client', 'u_priya', at(delivered - 2, 15))
-    for (let r = 0; r < rounds; r++) apv(T, 1 + r, 'changes_requested', 'u_client', at(delivered - 3, 11), 'Minor copy changes')
+    for (let r = 0; r < rounds; r++) {
+      apv(T, 1 + r, 'sent_to_client', 'u_priya', at(delivered - 5, 15))
+      apv(T, 1 + r, 'changes_requested', 'u_client', at(delivered - 3, 11), 'Minor copy changes')
+      fb(T, 1 + r, 'Tighten the headline to five words and add the compliance line under the CTA.', at(delivered - 3, 11), 'resolved', 2 + r)
+      fb(T, 1 + r, 'Logo feels small on mobile. Bump it up a little.', at(delivered - 3, 11), 'resolved', 2 + r)
+    }
     apv(T, 1 + rounds, 'approved', 'u_client', at(delivered - 1, 11))
     apv(T, 1 + rounds, 'delivered', 'u_priya', at(delivered, 12))
     act(T, 'u_client', at(delivered - 1, 11), `Client approved Version ${1 + rounds}`)
@@ -494,6 +514,96 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     history('MFS-094', 'p_acq', 'Festive Offer Landing Hero', 'Performance Marketing Assets', 'u_aditi', 'h_festive', -22, -15, -13, 1),
     history('MFS-095', 'p_app', 'App Rating Prompt Visual', 'App Assets', 'u_sameer', 'h_rating', -9, -3, -4),
   ]
+
+  // ── ScalePods (real client, sample work): real creatives from ScalePods' own marketing ─
+  const SP = 'u_sp'
+  const spTask = (o: {
+    id: string; code: string; projectId: string; title: string; category: Category; assigneeId: string; status: Status; start: number; due: number
+    description: string; versions: { img: string; name: string; sentDays?: number; sentHoursAgo?: number; note: string; feedback?: string[]; approvedDays?: number }[]; deliveredDays?: number
+  }): Task => {
+    const T = o.id
+    act(T, SP, at(o.start - 1, 10), 'Brief submitted through the client portal')
+    act(T, 'u_ishita', at(o.start - 1, 11), `Task assigned to ${users.find((u) => u.id === o.assigneeId)!.name}`)
+    sfile(T, 'brand-kit-reference.jpg', 'samples/ref-typographic-poster.jpg', 'reference', SP, at(o.start - 1, 10), undefined, 40_169)
+    const versions: Version[] = []
+    let approvedAt: string | undefined
+    o.versions.forEach((v, i) => {
+      const n = i + 1
+      const sent = v.sentHoursAgo !== undefined ? ago(v.sentHoursAgo) : v.sentDays !== undefined ? at(v.sentDays, 15) : undefined
+      const up = v.sentHoursAgo !== undefined ? ago(v.sentHoursAgo + 3) : at((v.sentDays ?? 0) - (sent ? 0 : 0), sent ? 12 : 9)
+      const kind: FileRef['kind'] = o.status === 'delivered' && i === o.versions.length - 1 ? 'final' : 'creative'
+      const f = sfile(T, v.name, `samples/${v.img}`, kind, o.assigneeId, up, n, 80_000)
+      act(T, o.assigneeId, up, `Version ${n} uploaded${n === 1 ? ' (first rendition)' : ''}`, 'atom')
+      const prevFb = i > 0 ? feedback.filter((x) => x.taskId === T && x.versionNumber === n - 1).map((x) => x.id) : []
+      let status: Version['status'] = sent ? 'client_review' : 'internal_review'
+      if (sent) {
+        act(T, 'u_ishita', sent, `Version ${n} sent for client review`)
+        apv(T, n, 'sent_to_client', 'u_ishita', sent)
+      }
+      if (v.feedback?.length && sent) {
+        const when = at((v.sentDays ?? 0) + 1, 11)
+        v.feedback.forEach((text) => fb(T, n, text, when, i < o.versions.length - 1 ? 'resolved' : 'open', i < o.versions.length - 1 ? n + 1 : undefined, SP))
+        apv(T, n, 'changes_requested', SP, when, v.feedback.join(' · '))
+        act(T, SP, when, `Client feedback received on Version ${n} (${v.feedback.length} points)`)
+        status = 'changes_requested'
+      }
+      if (v.approvedDays !== undefined) {
+        approvedAt = at(v.approvedDays, 11)
+        apv(T, n, 'approved', SP, approvedAt)
+        act(T, SP, approvedAt, `Client approved Version ${n}`)
+        status = 'approved'
+      }
+      versions.push(version({ number: n, fileIds: [f], note: v.note, uploadedBy: o.assigneeId, uploadedAt: up, status, sentToClientAt: sent, sentToClientBy: sent ? 'u_ishita' : undefined, addressesFeedbackIds: prevFb }))
+    })
+    if (o.deliveredDays !== undefined) {
+      apv(T, versions.length, 'delivered', 'u_priya', at(o.deliveredDays, 12))
+      act(T, 'u_priya', at(o.deliveredDays, 12), `Final delivery completed: Version ${versions.length} files released`)
+    }
+    const last = versions.at(-1)
+    return base({
+      id: T, code: o.code, projectId: o.projectId, title: o.title, category: o.category, status: o.status, assigneeId: o.assigneeId, priority: 'high', source: 'portal', createdBy: SP,
+      approvalStatus: o.status === 'approved' || o.status === 'delivered' ? 'approved' : o.status === 'client_review' ? 'awaiting_client_review' : o.status === 'revision_required' ? 'revision_requested' : 'awaiting_submission',
+      approvedBy: approvedAt ? SP : undefined, approvedAt, deliveredBy: o.deliveredDays !== undefined ? 'u_priya' : undefined, deliveredAt: o.deliveredDays !== undefined ? at(o.deliveredDays, 12) : undefined,
+      receivedAt: at(o.start - 1, 10), startAt: at(o.start, 10), dueAt: at(o.due, 18), updatedAt: last?.sentToClientAt ?? last?.uploadedAt ?? at(o.start, 10),
+      description: o.description, campaign: o.projectId === 'p_sp_ops' ? 'Ops Pod launch' : 'Pods launch', instructions: 'Instagram 4:5 and Story 9:16. ScalePods brand kit: sage #B1D997 on white or dark green, Inter headlines, logo top-centre, one CTA.',
+      versions,
+    })
+  }
+  tasks.push(
+    spTask({
+      id: 't_sp_ops', code: 'SP-101', projectId: 'p_sp_ops', title: 'Ops Pod — “100% Documents Verified” Post', category: 'Social Media Creatives', assigneeId: 'u_kanan', status: 'delivered', start: -9, due: -2, deliveredDays: -1,
+      description: 'Instagram post for the Ops Pod launch: every invoice, quantity, GSTIN and vehicle checked before a shipment moves. Lead with the 100% verified promise and back it with the three approved stats.',
+      versions: [
+        { img: 'sp-ops-pod-documents-v1.jpg', name: 'ops-pod-documents-verified-v1.jpg', sentDays: -6, note: 'Invoice card with the checklist, dark-green stats row.', feedback: ['Drop the invoice card. A clean checklist with icons says it better.', 'Make the 90% / Zero / 100% stats row lighter so it reads on white.'] },
+        { img: 'sp-ops-pod-documents-v2.jpg', name: 'ops-pod-documents-verified-v2.jpg', sentDays: -3, note: 'Checklist with icons, lighter stats row, “Before a single shipment moves” line.', approvedDays: -2 },
+      ],
+    }),
+    spTask({
+      id: 't_sp_hr', code: 'SP-102', projectId: 'p_sp_social', title: 'HR Pod — “Smarter Hiring. Better Team.”', category: 'Social Media Creatives', assigneeId: 'u_aditi', status: 'approved', start: -6, due: 1,
+      description: 'Story-format post introducing the HR Pod with the approved stats: 10x faster screening, 80% less coordination, 5 hrs saved per recruiter a week.',
+      versions: [{ img: 'sp-hr-pod-smarter-hiring.jpg', name: 'hr-pod-smarter-hiring-v1.jpg', sentDays: -3, note: 'Robot + laptop illustration, three stat icons.', approvedDays: -2 }],
+    }),
+    spTask({
+      id: 't_sp_sales', code: 'SP-103', projectId: 'p_sp_social', title: 'Sales Pod — “2 People. 10x Output.”', category: 'Social Media Creatives', assigneeId: 'u_kanan', status: 'client_review', start: -4, due: 2,
+      description: 'Sales Pod explainer: one AI agent working email, WhatsApp, LinkedIn and AI voice so two people get the output of ten.',
+      versions: [{ img: 'sp-sales-pod-10x-output.jpg', name: 'sales-pod-10x-output-v1.jpg', sentHoursAgo: 8, note: 'Channel icons around the agent, 2 → 10x people graphic.' }],
+    }),
+    spTask({
+      id: 't_sp_story', code: 'SP-104', projectId: 'p_sp_social', title: 'HR Pod — “From Job Post to Onboarded” Story', category: 'Social Media Creatives', assigneeId: 'u_sameer', status: 'delivered', start: -12, due: -6, deliveredDays: -6,
+      description: 'Five-step Story showing the HR Pod flow: job campaign, AI screen & rank, auto-schedule, structured feedback, digital offer.',
+      versions: [{ img: 'sp-hr-pod-job-post-to-onboarded.jpg', name: 'hr-pod-job-post-to-onboarded-v1.jpg', sentDays: -8, note: 'Five-step flow with arrows, “Zero manual coordination” CTA card.', approvedDays: -7 }],
+    }),
+    spTask({
+      id: 't_sp_followup', code: 'SP-105', projectId: 'p_sp_social', title: 'Sales Pod — “One Missed Follow-up” Post', category: 'Performance Marketing Assets', assigneeId: 'u_aditi', status: 'internal_review', start: -3, due: 3,
+      description: 'Funnel post: one missed follow-up is not a small loss. Show the automated funnel from scraped leads to sales-ready conversations, with the approved Sales Pod stats.',
+      versions: [{ img: 'sp-sales-pod-missed-follow-up.jpg', name: 'sales-pod-missed-follow-up-v1.jpg', note: 'Funnel with five stages, three stats, “Comment SCALEPODS” CTA.' }],
+    }),
+    spTask({
+      id: 't_sp_audit', code: 'SP-106', projectId: 'p_sp_ops', title: 'Ops Pod — Audit Carousel', category: 'Social Media Creatives', assigneeId: 'u_kanan', status: 'revision_required', start: -5, due: 2,
+      description: 'Six-slide carousel walking through an Ops Pod audit, slide by slide. Cover must stop the scroll.',
+      versions: [{ img: 'sp-audit-carousel-cover.jpg', name: 'audit-carousel-cover-v1.jpg', sentDays: -2, note: 'Cover: audit folder with magnifier, “Here is what” hook.', feedback: ['The cover hook “Here is what” is too vague. Lead with a number, e.g. “14 fields checked per audit”.', 'Push the folder illustration down so the logo has room.'] }],
+    }),
+  )
 
   // ── Subtasks, planned start and effort (Atom-only working detail) ───────────────
   const plan: Record<string, { start?: number; est: number; logged: number; subs: SubSpec[] }> = {
@@ -534,6 +644,12 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     t_investor: { est: 7, logged: 0, subs: [] },
     t_salary: { est: 6, logged: 5, subs: [['Banner design', 'u_rohan', -3, true], ['Copy', 'u_pooja', -3, true], ['Animate', 'u_rohan', -2, false]] },
     t_statement: { est: 14, logged: 3, subs: [['Data fields list', 'u_priya', -2, false], ['Mockups', 'u_aditi', 10, false]] },
+    t_sp_ops: { est: 9, logged: 9.5, subs: [['Checklist copy from approved stats', 'u_pooja', -8, true], ['V1 layout', 'u_kanan', -6, true], ['Apply client feedback (V1)', 'u_kanan', -3, true, [['Replace invoice card with icon checklist', 'u_kanan', -3, true], ['Lighter stats row', 'u_kanan', -3, true]]]] },
+    t_sp_hr: { est: 6, logged: 5.5, subs: [['Illustration', 'u_aditi', -4, true], ['Stat icons', 'u_aditi', -4, true], ['Export 9:16 + 4:5', 'u_aditi', 0, false]] },
+    t_sp_sales: { est: 6, logged: 5, subs: [['Channel icon set', 'u_kanan', -2, true], ['People graphic', 'u_kanan', -1, true], ['Story crop', 'u_kanan', 2, false]] },
+    t_sp_story: { est: 7, logged: 7, subs: [['Flow icons', 'u_sameer', -10, true], ['Animate frames', 'u_sameer', -9, true]] },
+    t_sp_followup: { est: 8, logged: 6, subs: [['Funnel graphic', 'u_aditi', -1, true], ['Stats row', 'u_aditi', 0, true], ['Internal review', 'u_ishita', 1, false]] },
+    t_sp_audit: { est: 12, logged: 4, subs: [['Cover', 'u_kanan', -3, true], ['Slides 2–6', 'u_kanan', 1, false]] },
   }
   for (const t of tasks) {
     const p = plan[t.id]
@@ -549,16 +665,8 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     }
   }
 
-  return {
-    schema: SCHEMA_VERSION,
-    seededAt: now.toISOString(),
-    workspaceName: 'Atom — Creative Operations',
-    users,
-    clients: [
-      { id: 'c_meridian', name: 'Meridian Financial Services', shortCode: 'MFS', industry: 'Financial services', fictional: true },
-      { id: 'c_northwind', name: 'Northwind Retail', shortCode: 'NWR', industry: 'Retail', fictional: true },
-    ],
-    projects: [
+  // Projects are declared before the record fill below needs them.
+  const state_projects: Project[] = [
       {
         id: 'p_app', clientId: 'c_meridian', name: 'Mobile App Campaign', description: 'App store, in-app and onboarding creative for the Meridian app.', sharedWithClient: true, ownerId: 'u_ishita',
         brief: 'Support the App 4.0 release and the Autosave and Goals launches with every in-app, store and onboarding asset. One visual language across the app, store listing and web banners, and every CTA carries the compliance line.',
@@ -576,7 +684,72 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
       },
       { id: 'p_concepts', clientId: 'c_meridian', name: 'Concept Exploration (internal)', description: 'Early routes developed before anything is shared with the client.', sharedWithClient: false },
       { id: 'p_nw', clientId: 'c_northwind', name: 'Winter Campaign', description: 'Seasonal social creative.', sharedWithClient: true },
+      {
+        id: 'p_sp_social', clientId: 'c_scalepods', name: 'Pods Launch — Social Campaign', description: 'Instagram posts and Stories introducing the HR and Sales Pods. Real ScalePods creatives.', sharedWithClient: true, ownerId: 'u_ishita',
+        brief: 'Introduce the HR Pod and Sales Pod on Instagram and LinkedIn with the approved stats only (10x faster screening, 80% less coordination, 3x more replies…). Brand kit: sage on white or dark green, Inter headlines, logo top-centre, one CTA such as “Comment SCALEPODS”.',
+        goals: ['One hero post and one Story per Pod', 'Use only approved stats; no invented numbers', 'Consistent brand-kit look across the set'],
+      },
+      {
+        id: 'p_sp_ops', clientId: 'c_scalepods', name: 'Ops Pod — Compliance Campaign', description: 'Ops Pod posts and an audit carousel. Real ScalePods creatives.', sharedWithClient: true, ownerId: 'u_priya',
+        brief: 'Position the Ops Pod as the autonomous compliance auditor: every invoice, PO, weight and GSTIN cross-checked before a shipment moves. Approved stats: 100% documents cross-checked, 90% faster verification, zero compliance slippages.',
+        goals: ['Hero post for the launch week', 'Six-slide audit carousel', 'Stats exactly as approved'],
+      },  ]
+
+  // ── Fill every record so no tab looks empty: conversation, references, automation history ─
+  const projectClient = (t: Task) => state_projects.find((p) => p.id === t.projectId)!.clientId
+  const reviewerOf = (t: Task) => ({ c_meridian: 'u_client', c_northwind: 'u_nw', c_scalepods: 'u_sp' } as Record<string, string>)[projectClient(t)] ?? 'u_client'
+  const firstName = (uid?: string) => users.find((u) => u.id === uid)?.name.split(' ')[0] ?? 'team'
+  const REFS = ['ref-editorial-photo.jpg', 'ref-isometric-3d.jpg', 'ref-paper-collage.jpg', 'ref-typographic-poster.jpg', 'ref-data-card.jpg', 'ref-macro-texture.jpg']
+  tasks.forEach((t, i) => {
+    const rv = reviewerOf(t)
+    const internalOnly = t.projectId === 'p_concepts'
+    const lead = i % 3 === 0 ? 'u_priya' : 'u_ishita'
+    const owner = t.assigneeId ?? lead
+    const start = Math.round((new Date(t.receivedAt).getTime() - now.getTime()) / 86_400_000)
+    const d = (offset: number, h = 11) => at(Math.min(start + offset, 0), h, (i * 7) % 60)
+    if (!files.some((f) => f.taskId === t.id && f.kind === 'reference'))
+      sfile(t.id, `moodboard-${REFS[i % REFS.length].replace('ref-', '')}`, `samples/${REFS[i % REFS.length]}`, 'reference', internalOnly ? lead : rv, t.receivedAt, undefined, 30_000 + i * 1_000)
+    if (comments.some((c) => c.taskId === t.id)) return
+    const v = t.versions.at(-1)
+    const thread: [string, string, string, boolean?][] = []
+    if (!internalOnly) thread.push([rv, d(0, 10), `Brief for “${t.title}” is in. The hard date is ${t.dueAt.slice(8, 10)}/${t.dueAt.slice(5, 7)}. Reference attached.`])
+    thread.push([lead, d(0, 12), `${firstName(owner)}, this one is yours. Check the reference and the compliance line before you start.`, true])
+    if (t.assigneeId) thread.push([owner, d(1, 10), `On it. First direction by ${t.startAt.slice(8, 10)}/${t.startAt.slice(5, 7)}.`, internalOnly])
+    if (['in_progress', 'on_hold'].includes(t.status) && !internalOnly) thread.push([rv, d(2, 16), 'Any chance we can see an early direction before the first version?'], [lead, d(2, 17), 'Yes, we will share V1 as soon as it clears our internal review.'])
+    if (t.status === 'on_hold') thread.push([lead, d(3, 12), 'Pausing this until product confirms the data fields. Nothing is blocked on your side.'])
+    if (v && v.status === 'internal_review') thread.push([owner, d(3, 15), `V${v.number} is up for an internal look.`, true], [lead, d(3, 17), 'Nice. Tighten the CTA spacing, then we send it.', true])
+    if (v?.sentToClientAt && !internalOnly) thread.push([lead, v.sentToClientAt, `Hi, Version ${v.number} is ready for your review.`])
+    if (t.status === 'revision_required') thread.push([rv, d(4, 12), 'Feedback is in the Feedback tab. Mostly small changes.'], [owner, d(4, 14), `Got it. Working on V${(v?.number ?? 1) + 1} now.`])
+    if (t.status === 'approved') thread.push([rv, t.approvedAt ?? d(5), 'Approved. Great work, team!'], [lead, d(6, 12), 'Thanks! Packaging the final files now.'])
+    if (t.status === 'delivered') thread.push([rv, t.deliveredAt ?? d(6), 'Received the final files, thank you.'], [lead, t.deliveredAt ?? d(6, 13), 'Pleasure. Closing this one out.'])
+    thread.forEach(([who, when, text, internal]) => cmt(t.id, who, when, text, internal ?? false))
+  })
+  // Automation history on the creatives (shown in the activity trail and on the Automations page).
+  const autoLog: [string, string, string][] = [
+    ['t_video', at(-1, 11, 2), 'Automation: feedback turned into 2 to-dos for Rohan Mehta'],
+    ['t_perf', at(-2, 11, 1), 'Automation: checklist closed; ready to deliver'],
+    ['t_landing', ago(5), 'Automation: Version 1 routed to Ishita Hora for internal review'],
+    ['t_banner', at(-3, 12, 2), 'Automation: feedback turned into 2 to-dos for Aditi Sharma'],
+    ['t_sp_ops', at(-5, 11, 2), 'Automation: feedback turned into 2 to-dos for Kanan Verma'],
+    ['t_sp_hr', at(-2, 11, 1), 'Automation: checklist closed; ready to deliver'],
+    ['t_sp_followup', ago(4), 'Automation: Version 1 routed to Ishita Hora for internal review'],
+    ['t_sp_audit', at(-1, 11, 2), 'Automation: feedback turned into 2 to-dos for Kanan Verma'],
+    ['t_cardads', at(-2, 17), 'Automation: all subtasks complete, owner reminded to upload the version'],
+    ['t_email', at(-1, 17), 'Automation: all subtasks complete, owner reminded to upload the version'],
+  ]
+  if (scenario === 'default') autoLog.forEach(([tid, when, msg]) => act(tid, 'u_ishita', when, msg, 'atom'))
+
+  return {
+    schema: SCHEMA_VERSION,
+    seededAt: now.toISOString(),
+    workspaceName: 'Atom — Creative Operations',
+    users,
+    clients: [
+      { id: 'c_meridian', name: 'Meridian Financial Services', shortCode: 'MFS', industry: 'Financial services', fictional: true },
+      { id: 'c_northwind', name: 'Northwind Retail', shortCode: 'NWR', industry: 'Retail', fictional: true },
+      { id: 'c_scalepods', name: 'ScalePods', shortCode: 'SP', industry: 'AI workflow automation', fictional: false },
     ],
+    projects: state_projects,
     tasks,
     files,
     feedback,

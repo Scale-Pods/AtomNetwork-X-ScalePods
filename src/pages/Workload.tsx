@@ -105,7 +105,7 @@ function WorkloadPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="card scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[1060px] text-left text-sm">
             <thead>
               <tr className="border-b border-line text-xs whitespace-nowrap text-muted">
                 {th('name', 'Team member', 'pl-5')}
@@ -114,6 +114,7 @@ function WorkloadPage() {
                 <th className="px-3 py-2.5 font-semibold">Today</th>
                 <th className="px-3 py-2.5 font-semibold">Next 7 d</th>
                 <th className="px-3 py-2.5 font-semibold">Next 15 d</th>
+                <th className="px-3 py-2.5 font-semibold">Open subtasks</th>
                 {th('hoursPlanned', 'Hours left')}
                 <th className="px-3 py-2.5 font-semibold">Done in period</th>
                 {th('onTimeRate', 'On time', 'pr-5')}
@@ -139,6 +140,7 @@ function WorkloadPage() {
                     <td className="px-3 py-3 text-body tabular-nums">{l.dueToday}</td>
                     <td className="px-3 py-3 text-body tabular-nums">{l.dueWeek}</td>
                     <td className="px-3 py-3 text-body tabular-nums">{l.due15}</td>
+                    <td className="px-3 py-3 text-body tabular-nums">{l.openSubtasks}</td>
                     <td className="px-3 py-3">
                       <span className="flex items-center gap-2" title={`${l.hoursPlanned} h of planned work left · weekly capacity ${CAPACITY} h`}>
                         <span className="h-1.5 w-20 overflow-hidden rounded-full bg-soft ring-1 ring-line">

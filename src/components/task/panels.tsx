@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRightLeft,
   ChevronDown,
@@ -27,7 +27,7 @@ import { progress } from '../../domain/query'
 import { useStore } from '../../state/store'
 import { cx, fmtBytes, fmtDate, fmtDateTime, fmtDue, fmtRelative, toDateInput } from '../../lib/format'
 import { fileTypeLabel } from '../../services/fileStore'
-import { Avatar, Badge, Button, EmptyState, SectionTitle, StatusBadge, UserChip } from '../ui/kit'
+import { Avatar, Badge, Button, EmptyState, Modal, SectionTitle, StatusBadge, UserChip } from '../ui/kit'
 import { AttachButton, AttachmentStrip, Dropzone, FileIcon, FilePreview, FilePreviewModal, PendingChips, ingestFiles, useDownload, usePasteFiles } from '../ui/files'
 import { ActivityFeed, DueLabel, useClientName, useProjectName } from './bits'
 
@@ -135,10 +135,13 @@ export function BriefPanel({ task }: { task: Task }) {
 
 // ─── Versions (revision management) ────────────────────────────────────────
 
-export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpload?: () => void; canUpload?: boolean }) {
+export function VersionsPanel({ task, onUpload, canUpload, initialVersion }: { task: Task; onUpload?: () => void; canUpload?: boolean; initialVersion?: number }) {
   const { state, role, user } = useStore()
   const versions = visibleVersions(task, role)
-  const [selected, setSelected] = useState<number | null>(null)
+  const [selected, setSelected] = useState<number | null>(initialVersion ?? null)
+  useEffect(() => {
+    if (initialVersion) setSelected(initialVersion)
+  }, [initialVersion])
   const [compare, setCompare] = useState(false)
   const [preview, setPreview] = useState<FileRef | null>(null)
   const latest = versions[versions.length - 1]
@@ -146,8 +149,11 @@ export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpl
   const previous = versions.length > 1 ? versions[versions.length - 2] : undefined
   const fileOf = (v?: Version) => state.files.find((f) => f.id === v?.fileIds[0])
 
+  // A new version arriving jumps to it; the first render keeps a version picked from the URL.
+  const count = useRef(versions.length)
   useEffect(() => {
-    setSelected(null)
+    if (count.current !== versions.length) setSelected(null)
+    count.current = versions.length
   }, [versions.length])
 
   if (!latest)
@@ -517,15 +523,125 @@ export function ConversationPanel({ task }: { task: Task }) {
 
 // ─── Approvals ─────────────────────────────────────────────────────────────
 
+/** "What was submitted": one version with its file, note, sign-off trail and the feedback given on it. */
+export function VersionPeek({ task, number, onClose, onOpenCreative }: { task: Task; number: number | null; onClose: () => void; onOpenCreative?: (n: number) => void }) {
+  const { state, role, user } = useStore()
+  const v = number === null ? undefined : visibleVersions(task, role).find((x) => x.number === number)
+  const file = state.files.find((f) => f.id === v?.fileIds[0])
+  const given = state.feedback.filter((f) => f.taskId === task.id && f.versionNumber === number)
+  const fixed = state.feedback.filter((f) => v?.addressesFeedbackIds.includes(f.id))
+  const trail = state.approvals.filter((a) => a.taskId === task.id && a.versionNumber === number).sort((a, b) => a.at.localeCompare(b.at))
+  const label = { sent_to_client: 'Submitted for client review', changes_requested: 'Changes requested', approved: 'Approved', delivered: 'Delivered' }
+  const tone = { sent_to_client: 'violet', changes_requested: 'rose', approved: 'emerald', delivered: 'teal' } as const
+  return (
+    <Modal
+      open={!!v}
+      onClose={onClose}
+      size="xl"
+      title={v ? `${task.code} · Version ${v.number}` : ''}
+      description={v ? `${task.title} · uploaded by ${user(v.uploadedBy)?.name}, ${fmtDateTime(v.uploadedAt)}` : ''}
+      footer={
+        v && (
+          <>
+            {file && <DownloadButton file={file} />}
+            {onOpenCreative && (
+              <Button variant="primary" icon={Eye} onClick={() => onOpenCreative(v.number)}>
+                Open in Creative tab
+              </Button>
+            )}
+          </>
+        )
+      }
+    >
+      {v && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="self-start overflow-hidden rounded-xl border border-line bg-soft">
+            <FilePreview file={file} controls className="max-h-[60vh] w-full" />
+          </div>
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <VersionStatusBadge v={v} role={role} />
+              {v === task.versions.at(-1) && <Badge tone="emerald">Latest</Badge>}
+            </div>
+            {v.note && <p className="rounded-lg bg-soft/70 px-3 py-2 text-body">{v.note}</p>}
+            <div>
+              <p className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">Sign-off trail</p>
+              <ol className="space-y-1.5">
+                <li className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-body">Uploaded by {user(v.uploadedBy)?.name}</span>
+                  <span className="text-muted">{fmtDateTime(v.uploadedAt)}</span>
+                </li>
+                {trail.map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex items-center gap-1.5">
+                      <Badge tone={tone[a.action]}>{label[a.action]}</Badge>
+                      <span className="text-body">{user(a.userId)?.name}</span>
+                    </span>
+                    <span className="text-muted">{fmtDateTime(a.at)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            {fixed.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-xs font-semibold tracking-wide text-emerald-700 uppercase">Fixes from Version {fixed[0].versionNumber}</p>
+                <ul className="space-y-1">
+                  {fixed.map((f) => (
+                    <li key={f.id} className="flex gap-1.5 text-body">
+                      <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {f.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {given.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-xs font-semibold tracking-wide text-rose-700 uppercase">Client feedback on this version</p>
+                <ul className="space-y-2">
+                  {given.map((f) => (
+                    <li key={f.id} className="text-body">
+                      • {f.text}
+                      <AttachmentStrip fileIds={f.fileIds} className="mt-1.5" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function DownloadButton({ file }: { file: FileRef }) {
+  const download = useDownload()
+  return (
+    <Button variant="secondary" icon={Download} onClick={() => download(file)}>
+      Download
+    </Button>
+  )
+}
+
 export function ApprovalsPanel({
   task,
   actions,
+  onOpenCreative,
 }: {
   task: Task
   actions: React.ReactNode
+  onOpenCreative?: (n: number) => void
 }) {
   const { state, role, user } = useStore()
+  const [peek, setPeek] = useState<number | null>(null)
   const history = state.approvals.filter((a) => a.taskId === task.id)
+  // Which version each approval stage points at, so the stage chips open it too.
+  const lastOf = (action: string) => history.find((a) => a.action === action)?.versionNumber
+  const stageVersion: Partial<Record<(typeof order)[number], number>> = {
+    awaiting_client_review: lastOf('sent_to_client'),
+    revision_requested: lastOf('changes_requested'),
+    approved: lastOf('approved'),
+  }
   const order = ['awaiting_submission', 'awaiting_client_review', 'revision_requested', 'approved'] as const
   const label = { sent_to_client: 'Submitted for client review', changes_requested: 'Changes requested', approved: 'Approved', delivered: 'Delivered' }
   const tone = { sent_to_client: 'violet', changes_requested: 'rose', approved: 'emerald', delivered: 'teal' } as const
@@ -547,10 +663,29 @@ export function ApprovalsPanel({
         <ol className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-4">
           {order.map((s) => {
             const active = task.approvalStatus === s
+            const n = stageVersion[s]
             return (
-              <li key={s} className={cx('rounded-xl border px-3 py-2.5 text-xs font-semibold', active ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-line text-muted')}>
-                <span className={cx('mr-1.5 inline-block size-2 rounded-full', active ? 'bg-brand-600' : 'bg-line-strong')} />
-                {APPROVAL_META[s].label}
+              <li key={s}>
+                <button
+                  disabled={n === undefined}
+                  onClick={() => n !== undefined && setPeek(n)}
+                  title={n !== undefined ? `Open Version ${n}` : undefined}
+                  className={cx(
+                    'flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition',
+                    active ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-line text-muted',
+                    n !== undefined ? 'cursor-pointer hover:border-brand-300 hover:text-ink' : 'cursor-default',
+                  )}
+                >
+                  <span>
+                    <span className={cx('mr-1.5 inline-block size-2 rounded-full', active ? 'bg-brand-600' : 'bg-line-strong')} />
+                    {APPROVAL_META[s].label}
+                  </span>
+                  {n !== undefined && (
+                    <span className="flex items-center gap-1 rounded bg-surface/70 px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                      V{n} <Eye className="size-3" />
+                    </span>
+                  )}
+                </button>
               </li>
             )
           })}
@@ -574,11 +709,22 @@ export function ApprovalsPanel({
               </thead>
               <tbody>
                 {history.map((a) => (
-                  <tr key={a.id} className="border-b border-line last:border-0">
+                  <tr
+                    key={a.id}
+                    onClick={() => setPeek(a.versionNumber)}
+                    onKeyDown={(e) => e.key === 'Enter' && setPeek(a.versionNumber)}
+                    tabIndex={0}
+                    title={`Open Version ${a.versionNumber}`}
+                    className="cursor-pointer border-b border-line last:border-0 hover:bg-soft/60"
+                  >
                     <td className="py-3 pr-3 pl-5">
                       <Badge tone={tone[a.action]}>{label[a.action]}</Badge>
                     </td>
-                    <td className="px-3 py-3 text-body">V{a.versionNumber}</td>
+                    <td className="px-3 py-3">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
+                        V{a.versionNumber} <Eye className="size-3.5" />
+                      </span>
+                    </td>
                     <td className="px-3 py-3">
                       <UserChip user={user(a.userId)} />
                     </td>
@@ -591,7 +737,19 @@ export function ApprovalsPanel({
           </div>
         )}
       </section>
-      {role === 'atom' && <p className="text-xs text-muted">The approval record is visible to both Atom and the client.</p>}
+      <p className="text-xs text-muted">Click any row or stage to see exactly what was submitted.{role === 'atom' && ' The approval record is visible to both Atom and the client.'}</p>
+      <VersionPeek
+        task={task}
+        number={peek}
+        onClose={() => setPeek(null)}
+        onOpenCreative={
+          onOpenCreative &&
+          ((n) => {
+            setPeek(null)
+            onOpenCreative(n)
+          })
+        }
+      />
     </div>
   )
 }

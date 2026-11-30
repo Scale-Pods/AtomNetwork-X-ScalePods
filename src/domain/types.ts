@@ -20,8 +20,8 @@ export interface Client {
   name: string
   shortCode: string
   industry: string
-  /** Demo-only label so nobody mistakes the seed client for a real organisation. */
-  fictional: true
+  /** Demo-only label so nobody mistakes a seed client for a real organisation. ScalePods (sample work) is real. */
+  fictional: boolean
 }
 
 export interface Project {
@@ -83,6 +83,8 @@ export interface FileRef {
   uploadedAt: string
   /** Generated demo asset key (rendered at runtime, never stored as bytes). */
   seedAsset?: string
+  /** Static file shipped with the app (path under public/), e.g. real sample creatives. */
+  src?: string
   /** Key of an uploaded blob in IndexedDB. */
   blobKey?: string
 }

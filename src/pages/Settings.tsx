@@ -213,7 +213,7 @@ function Access() {
       <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
         <p className="font-semibold">This is a demonstration prototype.</p>
         <p className="mt-1">
-          The role switcher is for presentation only and is not secure authentication. All data and files are fictional demonstration data stored in this browser. No production-grade security,
+          The role switcher is for presentation only and is not secure authentication. Meridian and Northwind data is fictional; the ScalePods creatives are real sample work shipped with the demo. Everything you change is stored only in this browser. No production-grade security,
           certification or regulatory compliance is claimed. The production requirements below would be scoped and validated with {role === 'client' ? 'your' : 'the client’s'} IT and compliance teams.
         </p>
       </section>
@@ -268,9 +268,9 @@ function DemoData() {
         </div>
       </section>
       <section className="card p-5 text-sm text-muted">
-        <p className="font-semibold text-ink">Fictional clients</p>
+        <p className="font-semibold text-ink">Demo clients</p>
         <p className="mt-1">
-          “Meridian Financial Services” and “Northwind Retail” are fictional demonstration clients. They are not Atom’s actual clients, and no real financial institution branding is used.
+          “Meridian Financial Services” and “Northwind Retail” are fictional demonstration clients. They are not Atom’s actual clients, and no real financial institution branding is used. The “ScalePods” client holds real creatives from ScalePods’ own marketing, to show real work moving through the workflow (Atom View only).
         </p>
       </section>
       <ConfirmDialog
