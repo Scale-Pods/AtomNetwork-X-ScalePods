@@ -72,7 +72,7 @@ export function TaskCard({ task, draggable, onDragStart }: { task: Task; draggab
       role="link"
       aria-label={task.title}
       className={cx(
-        'group cursor-pointer rounded-xl border bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift',
+        'group cursor-pointer rounded-xl border bg-surface p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift',
         c === 'client' ? 'border-l-[3px] border-violet-200 border-l-violet-500' : c === 'atom' ? 'border-l-[3px] border-line border-l-brand-500' : 'border-line',
       )}
     >
@@ -88,7 +88,7 @@ export function TaskCard({ task, draggable, onDragStart }: { task: Task; draggab
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <PriorityBadge priority={task.priority} />
         {rounds > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset" title="Revision rounds">
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 ring-inset" title="Revision rounds">
             <RefreshCw className="size-3" /> {rounds} round{rounds > 1 ? 's' : ''}
           </span>
         )}
@@ -200,7 +200,7 @@ export function ActivityFeed({ items, showTask }: { items: { id: string; taskId:
                 {showTask && t && (
                   <>
                     {' · '}
-                    <Link to={`/tasks/${t.id}`} className="font-medium text-brand-600 hover:text-brand-700">
+                    <Link to={`/tasks/${t.id}`} className="font-medium text-brand-700 hover:text-brand-700">
                       {t.title}
                     </Link>
                   </>

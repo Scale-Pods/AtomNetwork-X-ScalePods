@@ -90,7 +90,7 @@ export function UploadVersionModal({ task, open, onClose, demo }: { task: Task; 
         <div>
           <Dropzone onFiles={(refs) => setFiles((f) => [...f, ...refs])} />
           <div className="mt-2 flex justify-end">
-            <button onClick={() => setFiles((f) => [...f, sampleFor(task, number, actor.user.id)])} className="flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700">
+            <button onClick={() => setFiles((f) => [...f, sampleFor(task, number, actor.user.id)])} className="flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:text-brand-700">
               <ImagePlus className="size-3.5" /> Use sample artwork for the demo
             </button>
           </div>

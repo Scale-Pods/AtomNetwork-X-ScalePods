@@ -159,10 +159,10 @@ export function Dropzone({ onFiles, compact, label = 'Drop files here or browse'
       className={cx(
         'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition',
         compact ? 'px-4 py-4' : 'px-6 py-8',
-        over ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-white hover:border-brand-200 hover:bg-brand-50/40',
+        over ? 'border-brand-500 bg-brand-50' : 'border-line-strong bg-surface hover:border-brand-200 hover:bg-brand-50/40',
       )}
     >
-      <UploadCloud className={cx('text-brand-600', compact ? 'size-5' : 'size-7')} />
+      <UploadCloud className={cx('text-brand-700', compact ? 'size-5' : 'size-7')} />
       <p className="mt-2 text-sm font-semibold text-ink">{busy ? 'Reading files…' : label}</p>
       <p className="mt-0.5 text-xs text-muted">PNG, JPG, PDF or MP4 · stored only in this browser for the demo</p>
       <input ref={input} type="file" multiple accept={ACCEPT_ATTR} className="hidden" onChange={(e) => take(e.target.files)} />
@@ -175,7 +175,7 @@ export function PendingFiles({ files, onRemove }: { files: FileRef[]; onRemove: 
   return (
     <ul className="mt-3 space-y-2">
       {files.map((f) => (
-        <li key={f.id} className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-2">
+        <li key={f.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
           <FilePreview file={f} className="size-10 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-ink">{f.name}</p>

@@ -51,7 +51,7 @@ export function Settings() {
             <button
               key={s.id}
               onClick={() => setParams({ section: s.id }, { replace: true })}
-              className={cx('flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium', section === s.id ? 'bg-white text-ink shadow-card ring-1 ring-line' : 'text-muted hover:text-ink')}
+              className={cx('flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium', section === s.id ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-muted hover:text-ink')}
             >
               <s.icon className="size-4" /> {s.label}
             </button>
@@ -221,7 +221,7 @@ function Access() {
           {ACCESS.map((a) => (
             <li key={a.title} className="grid gap-3 px-5 py-4 md:grid-cols-[220px_1fr_1fr]">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <a.icon className="size-4 shrink-0 text-brand-600" /> {a.title}
+                <a.icon className="size-4 shrink-0 text-brand-700" /> {a.title}
               </p>
               <div>
                 <Badge tone="gray">Prototype</Badge>

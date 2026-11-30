@@ -44,7 +44,7 @@ function PendingGroup({ title, icon: Icon, tone, tasks, empty }: { title: string
         <ul className="space-y-1.5">
           {tasks.slice(0, 4).map((t) => (
             <li key={t.id}>
-              <Link to={`/tasks/${t.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-3 py-2 transition hover:border-brand-200 hover:bg-brand-50/40">
+              <Link to={`/tasks/${t.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2 transition hover:border-brand-200 hover:bg-brand-50/40">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-ink">{t.title}</span>
                   <span className="block truncate text-xs text-muted">{project(t.projectId)}</span>
@@ -72,6 +72,8 @@ function AtomOverview() {
   return (
     <>
       <PageHeader
+        hero
+        eyebrow={<span className="eyebrow">Atom · Creative Operations</span>}
         title="Creative Operations Overview"
         subtitle="Track briefs, creative submissions, client feedback and approvals across your workspace."
         actions={
@@ -90,7 +92,7 @@ function AtomOverview() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Awaiting Creative Development" value={by((t) => DEV.includes(t.status)).length} icon={Palette} tone="indigo" hint="Briefs, assigned and in progress" onClick={() => navigate('/pipeline?group=development')} />
         <Stat label="Awaiting Client Review" value={by((t) => t.status === 'client_review').length} icon={Eye} tone="violet" hint="With the client right now" onClick={() => navigate('/pipeline?status=client_review')} />
-        <Stat label="Revision Requested" value={by((t) => t.status === 'revision_required').length} icon={RefreshCw} tone="amber" hint="Feedback to action" onClick={() => navigate('/pipeline?status=revision_required')} />
+        <Stat label="Revision Requested" value={by((t) => t.status === 'revision_required').length} icon={RefreshCw} tone="rose" hint="Feedback to action" onClick={() => navigate('/pipeline?status=revision_required')} />
         <Stat label="Approved / Delivered" value={by((t) => t.status === 'approved' || t.status === 'delivered').length} icon={CircleCheck} tone="emerald" hint={`${by((t) => t.status === 'approved').length} ready to deliver`} onClick={() => navigate('/approvals')} />
       </div>
 
@@ -98,7 +100,7 @@ function AtomOverview() {
         <section className="card overflow-hidden xl:col-span-2">
           <div className="flex items-center justify-between px-5 pt-5">
             <SectionTitle>Recent creative assignments</SectionTitle>
-            <Link to="/pipeline" className="mb-3 flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+            <Link to="/pipeline" className="mb-3 flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-700">
               Open pipeline <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -109,11 +111,11 @@ function AtomOverview() {
           <SectionTitle>Pending actions</SectionTitle>
           <div className="space-y-5">
             <PendingGroup title="Awaiting client review" icon={Eye} tone="text-violet-600" tasks={by((t) => t.status === 'client_review')} empty="Nothing with the client." />
-            <PendingGroup title="Revision requests to action" icon={RefreshCw} tone="text-amber-600" tasks={by((t) => t.status === 'revision_required')} empty="No open revision requests." />
+            <PendingGroup title="Revision requests to action" icon={RefreshCw} tone="text-rose-600" tasks={by((t) => t.status === 'revision_required')} empty="No open revision requests." />
             <PendingGroup
               title="Upcoming deadlines (7 days)"
               icon={AlarmClock}
-              tone="text-brand-600"
+              tone="text-brand-700"
               tasks={by((t) => !isOverdue(t) && !['approved', 'delivered'].includes(t.status) && new Date(t.dueAt).getTime() < week).sort((a, b) => a.dueAt.localeCompare(b.dueAt))}
               empty="No deadlines this week."
             />
@@ -146,6 +148,7 @@ function ClientOverview() {
   return (
     <>
       <PageHeader
+        hero
         eyebrow={<span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700">Meridian Financial Services · shared with you by Atom</span>}
         title="Welcome to Your Creative Workspace"
         subtitle="Review creative deliverables, share feedback and track approvals in one place."
@@ -161,7 +164,7 @@ function ClientOverview() {
           <SectionTitle count={awaiting.length}>Creatives awaiting your review</SectionTitle>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {awaiting.map((t) => (
-              <button key={t.id} onClick={() => navigate(`/tasks/${t.id}`)} className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-white p-4 text-left shadow-card transition hover:shadow-lift">
+              <button key={t.id} onClick={() => navigate(`/tasks/${t.id}`)} className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-surface p-4 text-left shadow-card transition hover:shadow-lift">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-ink">{t.title}</span>
                   <span className="block truncate text-xs text-muted">
@@ -180,7 +183,7 @@ function ClientOverview() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Awaiting your review" value={awaiting.length} icon={Eye} tone="violet" onClick={() => navigate('/approvals')} />
-        <Stat label="Changes in progress" value={changes.length} icon={PenLine} tone="amber" hint="Atom is applying your feedback" onClick={() => navigate('/pipeline')} />
+        <Stat label="Changes in progress" value={changes.length} icon={PenLine} tone="rose" hint="Atom is applying your feedback" onClick={() => navigate('/pipeline')} />
         <Stat label="In production" value={inProduction.length} icon={Hourglass} tone="slate" onClick={() => navigate('/pipeline')} />
         <Stat label="Approved deliverables" value={approved.length} icon={CircleCheck} tone="emerald" onClick={() => navigate('/files')} />
       </div>

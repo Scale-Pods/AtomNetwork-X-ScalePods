@@ -14,11 +14,11 @@ import { cx, initials } from '../../lib/format'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'soft'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm disabled:bg-brand-200',
-  secondary: 'bg-white text-ink border border-line-strong hover:bg-soft shadow-sm disabled:text-subtle',
+  primary: 'bg-brand-600 text-white hover:brightness-110 shadow-sm disabled:opacity-50',
+  secondary: 'bg-surface text-ink border border-line-strong hover:bg-soft shadow-sm disabled:text-subtle',
   ghost: 'text-body hover:bg-soft hover:text-ink disabled:text-subtle',
-  danger: 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50 disabled:opacity-50',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm disabled:bg-emerald-200',
+  danger: 'bg-surface text-rose-700 border border-rose-200 hover:bg-rose-50 disabled:opacity-50',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm disabled:opacity-50',
   soft: 'bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:opacity-50',
 }
 
@@ -60,7 +60,7 @@ export function Button({
 const TONES: Record<Tone, string> = {
   slate: 'bg-slate-100 text-slate-700 ring-slate-200',
   blue: 'bg-sky-50 text-sky-700 ring-sky-200',
-  indigo: 'bg-brand-50 text-brand-700 ring-brand-200',
+  indigo: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
   violet: 'bg-lav-100 text-violet-700 ring-violet-200',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
   emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
@@ -71,7 +71,7 @@ const TONES: Record<Tone, string> = {
 export const DOT: Record<Tone, string> = {
   slate: 'bg-slate-400',
   blue: 'bg-sky-500',
-  indigo: 'bg-brand-500',
+  indigo: 'bg-indigo-500',
   violet: 'bg-violet-500',
   amber: 'bg-amber-500',
   emerald: 'bg-emerald-500',
@@ -123,7 +123,7 @@ export function Avatar({ user, size = 'md', ring }: { user?: User; size?: 'xs' |
     )
   return (
     <span
-      className={cx('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white', s, ring && 'ring-2 ring-white')}
+      className={cx('inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white', s, ring && 'ring-2 ring-surface')}
       style={{ backgroundColor: user.color }}
       title={`${user.name} · ${user.title}`}
     >
@@ -174,14 +174,14 @@ export function Modal({
   if (!open) return null
   const w = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' }[size]
   return (
-    <div className="fade-in fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={onClose}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className={cx('pop-in flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-pop sm:rounded-2xl', w)}
+        className={cx('pop-in flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-pop sm:rounded-2xl', w)}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div>
@@ -250,13 +250,34 @@ export function ConfirmDialog({
 
 // ─── Layout helpers ────────────────────────────────────────────────────────
 
-export function PageHeader({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: ReactNode }) {
+/**
+ * Page opener. Titles follow Atom's website: Montserrat light with open tracking.
+ * `hero` wraps it in the Aura grid-and-glow band (Overview pages only).
+ */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  eyebrow,
+  hero,
+}: {
+  title: string
+  subtitle?: string
+  actions?: ReactNode
+  eyebrow?: ReactNode
+  hero?: boolean
+}) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div
+      className={cx(
+        'mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between',
+        hero && 'aura-hero rounded-3xl px-6 pt-10 pb-7 sm:px-8 sm:pt-14',
+      )}
+    >
       <div className="min-w-0">
-        {eyebrow && <div className="mb-2">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-muted">{subtitle}</p>}
+        {eyebrow && <div className="mb-3">{eyebrow}</div>}
+        <h1 className={cx('font-light tracking-[0.03em] text-balance text-ink', hero ? 'text-[30px] sm:text-[40px]' : 'text-[26px] sm:text-[30px]')}>{title}</h1>
+        {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -277,8 +298,8 @@ export function SectionTitle({ children, action, count }: { children: ReactNode;
 
 export function EmptyState({ icon: Icon, title, body, action }: { icon: LucideIcon; title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-white/60 px-6 py-10 text-center">
-      <span className="mb-3 flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-surface/60 px-6 py-10 text-center">
+      <span className="mb-3 flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700">
         <Icon className="size-5" />
       </span>
       <p className="text-sm font-semibold text-ink">{title}</p>
@@ -342,7 +363,7 @@ export function Stat({ label, value, icon: Icon, tone, hint, onClick }: { label:
   const iconTone: Record<Tone, string> = {
     slate: 'bg-slate-100 text-slate-600',
     blue: 'bg-sky-50 text-sky-600',
-    indigo: 'bg-brand-50 text-brand-600',
+    indigo: 'bg-brand-50 text-brand-700',
     violet: 'bg-lav-100 text-violet-600',
     amber: 'bg-amber-50 text-amber-600',
     emerald: 'bg-emerald-50 text-emerald-600',

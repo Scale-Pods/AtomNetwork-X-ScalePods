@@ -36,6 +36,22 @@ The **Atom View / Client View** switcher in the top bar changes persona instantl
 
 ---
 
+## Theme: Aura Grid (Atom brand)
+
+The UI follows Atom Network's website (atomnetwork.in) and its Aura page.
+
+- **Font:** Montserrat, self-hosted (`@fontsource-variable/montserrat`, SIL OFL), so no request goes to Google Fonts. Page titles are light with open tracking; labels are uppercase and widely tracked, as on the website.
+- **Light and dark themes:** dark by default. The sun/moon button in the top bar toggles; the profile menu offers Light, Dark or System. The choice is saved per browser and applied before first paint, so there is no flash.
+- **Colour roles** (all defined in `src/index.css`):
+  - **Ultramarine `#2200F6`** (Atom's brand blue): primary buttons, and everything on the client's side (client review, Client View).
+  - **Ember** (Aura's glow): highlight colour for the active menu item, tabs, links and "Atom action".
+  - **Coral:** revisions and urgent. **Gold:** priority, due-soon and internal notes. Neither status colour collides with ember.
+- **Aura grid and glow:** a fine grid on the page background, plus an ember glow on the Overview banners only. Cards and creative previews always sit on solid surfaces.
+- **Contrast:** every text/background pair meets WCAG AA in both themes. Dark mode uses a lighter ultramarine tint for text, because `#2200F6` on black is only 2.4:1.
+- **Brand assets:** the "^atom" wordmark is set in Montserrat as a placeholder (`AtomMark` in `AppShell.tsx`). Replace it with Atom's official SVG logo once supplied.
+
+---
+
 ## Architecture
 
 - **React 19 + TypeScript**, **Tailwind CSS 4**, **Lucide** icons, **React Router** (hash routing, so the build runs as plain static files on any host or domain). No other runtime dependencies, external services or paid APIs.

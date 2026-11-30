@@ -121,7 +121,7 @@ export function NewBrief() {
                     run((s) => deleteDraft(s, d.id), 'Draft deleted')
                     if (draftId === d.id) setDraftId(undefined)
                   }}
-                  className="rounded p-1 text-subtle hover:bg-white hover:text-rose-600"
+                  className="rounded p-1 text-subtle hover:bg-surface hover:text-rose-600"
                   aria-label="Delete draft"
                 >
                   <Trash2 className="size-3.5" />
@@ -272,7 +272,7 @@ export function NewBrief() {
 
         {errors && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">{errors}</p>}
 
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-lift backdrop-blur">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-line bg-surface/95 p-3 shadow-lift backdrop-blur">
           <span className="mr-auto pl-2 text-xs text-muted">{isClient ? 'Goes to Atom as Brief Received.' : 'Creates the task in Brief Received.'}</span>
           <Button variant="secondary" icon={Save} onClick={save}>
             Save as Draft

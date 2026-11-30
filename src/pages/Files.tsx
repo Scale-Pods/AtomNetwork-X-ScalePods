@@ -54,7 +54,7 @@ export function Files() {
     const k = kindOf(f)
     if (k === 'reference') return <Badge tone="gray">Reference</Badge>
     if (k === 'final') return <Badge tone="teal">Final · V{f.versionNumber}</Badge>
-    return <Badge tone={k === 'revised' ? 'amber' : 'indigo'}>Version {f.versionNumber}</Badge>
+    return <Badge tone={k === 'revised' ? 'violet' : 'indigo'}>Version {f.versionNumber}</Badge>
   }
 
   return (
@@ -97,7 +97,7 @@ export function Files() {
               {projects.map(({ project, tasks }) => (
                 <div key={project.id} className="card overflow-hidden">
                   <header className="flex items-center gap-2 border-b border-line bg-soft/60 px-5 py-3 text-sm font-semibold text-ink">
-                    <FolderOpen className="size-4 text-brand-600" /> {project.name}
+                    <FolderOpen className="size-4 text-brand-700" /> {project.name}
                   </header>
                   <div className="divide-y divide-line">
                     {tasks.map(({ task, files }) => (
@@ -110,10 +110,10 @@ export function Files() {
                         </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
                           {files.map((f) => (
-                            <div key={f.id} className={cx('group overflow-hidden rounded-xl border bg-white', f.kind === 'final' ? 'border-teal-200' : 'border-line')}>
+                            <div key={f.id} className={cx('group overflow-hidden rounded-xl border bg-surface', f.kind === 'final' ? 'border-teal-200' : 'border-line')}>
                               <button onClick={() => setPreview(f)} className="relative block w-full" aria-label={`Preview ${f.name}`}>
                                 <FilePreview file={f} className="aspect-[4/3] w-full" />
-                                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100">
+                                <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
                                   <Eye className="size-5 text-white" />
                                 </span>
                               </button>

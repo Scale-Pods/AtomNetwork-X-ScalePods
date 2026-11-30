@@ -21,7 +21,7 @@ export function Approvals() {
   const thumb = (t: Task) => state.files.find((f) => f.id === latestVersion(t)?.fileIds[0])
 
   const Row = ({ t, children, note }: { t: Task; children: React.ReactNode; note?: string }) => (
-    <li className="flex flex-col gap-3 rounded-xl border border-line bg-white p-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center">
       <Link to={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3">
         <FilePreview file={thumb(t)} className="h-14 w-24 shrink-0 rounded-lg border border-line" />
         <span className="min-w-0">
@@ -186,7 +186,7 @@ export function Approvals() {
                   const t = state.tasks.find((x) => x.id === a.taskId)!
                   const meta = {
                     sent_to_client: ['Submitted for review', 'violet'],
-                    changes_requested: ['Changes requested', 'amber'],
+                    changes_requested: ['Changes requested', 'rose'],
                     approved: ['Approved', 'emerald'],
                     delivered: ['Delivered', 'teal'],
                   } as const

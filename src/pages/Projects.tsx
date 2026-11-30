@@ -61,7 +61,7 @@ export function Projects() {
                               key={s}
                               title={`${CLIENT_STAGE_META[s].label}: ${n}`}
                               style={{ width: `${(n / Math.max(pt.length, 1)) * 100}%` }}
-                              className={cx({ production: 'bg-slate-300', awaiting_review: 'bg-violet-500', changes: 'bg-amber-400', approved: 'bg-emerald-500', delivered: 'bg-teal-500' }[s as string])}
+                              className={cx({ production: 'bg-slate-300', awaiting_review: 'bg-violet-500', changes: 'bg-rose-400', approved: 'bg-emerald-500', delivered: 'bg-teal-500' }[s as string])}
                             />
                           ) : null,
                         )}
@@ -95,7 +95,7 @@ export function Projects() {
                         </span>
                         <span className="flex items-center gap-3">
                           {waitingClient > 0 && <span className="text-xs font-medium text-violet-700">{waitingClient} awaiting {role === 'client' ? 'you' : 'client'}</span>}
-                          <Link to={`/pipeline?project=${p.id}`} className="flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+                          <Link to={`/pipeline?project=${p.id}`} className="flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-700">
                             Open <ArrowRight className="size-4" />
                           </Link>
                         </span>

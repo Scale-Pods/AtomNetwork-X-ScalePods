@@ -137,7 +137,7 @@ function Lifecycle({ task, rounds }: { task: Task; rounds: number }) {
                 <span
                   className={cx(
                     'flex size-7 items-center justify-center rounded-full text-xs font-semibold',
-                    done ? 'bg-brand-600 text-white' : current ? (task.status === 'revision_required' ? 'bg-amber-500 text-white ring-4 ring-amber-100' : 'bg-white text-brand-700 ring-2 ring-brand-600') : 'bg-soft text-subtle',
+                    done ? 'bg-brand-600 text-white' : current ? (task.status === 'revision_required' ? 'bg-rose-500 text-white ring-4 ring-rose-100' : 'bg-surface text-brand-700 ring-2 ring-brand-600') : 'bg-soft text-subtle',
                   )}
                 >
                   {done ? <CircleCheck className="size-4" /> : current && task.status === 'revision_required' ? <RefreshCw className="size-3.5" /> : i + 1}
@@ -154,7 +154,7 @@ function Lifecycle({ task, rounds }: { task: Task; rounds: number }) {
       {(rounds > 0 || task.status === 'on_hold') && (
         <p className="mt-2 text-xs text-muted">
           {rounds > 0 && (
-            <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+            <span className="inline-flex items-center gap-1 font-medium text-rose-700">
               <RefreshCw className="size-3" /> {rounds} revision round{rounds > 1 ? 's' : ''} so far
             </span>
           )}
@@ -504,7 +504,7 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
           </p>
           <div className="flex flex-wrap gap-2">
             {finals.map((f) => (
-              <button key={f.id} onClick={() => download(f)} className="flex items-center gap-3 rounded-xl border border-teal-200 bg-white px-3 py-2 text-left hover:shadow-card">
+              <button key={f.id} onClick={() => download(f)} className="flex items-center gap-3 rounded-xl border border-teal-200 bg-surface px-3 py-2 text-left hover:shadow-card">
                 <FilePreview file={f} className="h-10 w-14 rounded-md" />
                 <span>
                   <span className="block text-sm font-medium text-ink">{f.name}</span>
@@ -517,8 +517,8 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
         </section>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-        <div className="space-y-5">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
           <section className="card p-5 sm:p-6">
             <VersionsPanel task={task} />
           </section>
@@ -553,7 +553,7 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
             <ol className="relative space-y-3 before:absolute before:top-1 before:bottom-1 before:left-[5px] before:w-px before:bg-line">
               {history.map((a) => (
                 <li key={a.id} className="relative pl-5">
-                  <span className="absolute top-1.5 left-0 size-[11px] rounded-full border-2 border-white bg-violet-400" />
+                  <span className="absolute top-1.5 left-0 size-[11px] rounded-full border-2 border-surface bg-violet-400" />
                   <p className="text-sm text-body">{a.message}</p>
                   <p className="text-xs text-muted">
                     {user(a.userId)?.name} · {fmtDateTime(a.at)}

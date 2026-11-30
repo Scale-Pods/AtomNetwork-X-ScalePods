@@ -104,7 +104,7 @@ export function Pipeline() {
       aria-label={label}
       className={cx(
         'h-9 max-w-52 rounded-lg border px-2.5 text-sm text-ink outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-100',
-        value !== 'all' ? 'border-brand-200 bg-brand-50/60 font-medium' : 'border-line-strong bg-white',
+        value !== 'all' ? 'border-brand-200 bg-brand-50/60 font-medium' : 'border-line-strong bg-surface',
       )}
     >
       <option value="all">{label}</option>
@@ -127,7 +127,7 @@ export function Pipeline() {
         }
         actions={
           <>
-            <div className="flex rounded-lg border border-line bg-white p-0.5">
+            <div className="flex rounded-lg border border-line bg-surface p-0.5">
               {(['board', 'list'] as const).map((v) => (
                 <button
                   key={v}
@@ -227,7 +227,7 @@ export function Pipeline() {
                     <span className={cx('size-2 rounded-full', DOT[col.tone])} />
                     {col.label}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-muted">{col.items.length}</span>
+                  <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-muted">{col.items.length}</span>
                 </header>
                 {col.hint && <p className="-mt-1 mb-2 px-2 text-[11px] text-muted">{col.hint}</p>}
                 <div className="flex min-h-24 flex-1 flex-col gap-2">

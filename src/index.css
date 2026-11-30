@@ -1,33 +1,176 @@
 @import 'tailwindcss';
 
+/*
+  Aura Grid theme — Atom Network brand (atomnetwork.in + Aura page).
+  ─ Typeface: Montserrat (self-hosted, SIL OFL).
+  ─ Ultramarine #2200F6 = Atom's brand blue → primary actions and everything "client" (violet/lav scales).
+  ─ Ember = Aura's warm glow → highlight ink: active nav, tabs, links, accents (brand 50–300 / 500 / 700–900).
+    brand-600 is deliberately Ultramarine: it is the fill for primary buttons, selected chips and progress.
+  ─ Gold (amber scale) = priority / due-soon / internal notes. Coral (rose scale) = revisions & urgent,
+    so neither status colour collides with the ember accent.
+  Light values live in @theme; :root[data-theme="dark"] redefines the same variables.
+*/
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-sans: 'Montserrat Variable', 'Montserrat', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
 
-  --color-ink: #0f172a;
-  --color-body: #334155;
-  --color-muted: #64748b;
-  --color-subtle: #94a3b8;
-  --color-line: #e6e8ef;
-  --color-line-strong: #d6d9e3;
-  --color-canvas: #f6f7fb;
+  /* Neutrals: warm-neutral paper, ink with a slight warm bias */
+  --color-ink: #14110f;
+  --color-body: #3a342f;
+  --color-muted: #6b635c;
+  --color-subtle: #a39a92;
+  --color-line: #e7e3df;
+  --color-line-strong: #d6cfc8;
+  --color-canvas: #f8f7f6;
   --color-surface: #ffffff;
-  --color-soft: #f1f3f9;
+  --color-soft: #f2f0ed;
 
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #e0e3ff;
-  --color-brand-200: #c7cbfe;
-  --color-brand-500: #5b5fe6;
-  --color-brand-600: #4743d6;
-  --color-brand-700: #3b35b8;
-  --color-brand-900: #1e1b4b;
+  /* Ember accent (+ Ultramarine at 600) */
+  --color-brand-50: #fff3e8;
+  --color-brand-100: #ffe4cc;
+  --color-brand-200: #ffc896;
+  --color-brand-300: #ffab63;
+  --color-brand-500: #f27a1a;
+  --color-brand-600: #2200f6;
+  --color-brand-700: #b0500a;
+  --color-brand-800: #8a3d06;
+  --color-brand-900: #0c0a10;
 
-  --color-lav-50: #f6f3ff;
-  --color-lav-100: #ede8ff;
-  --color-lav-500: #8b7cf6;
+  /* Ultramarine family — "client" colour (client review, client view) */
+  --color-lav-50: #f3f1ff;
+  --color-lav-100: #e9e6ff;
+  --color-lav-500: #2200f6;
+  --color-violet-50: #f3f1ff;
+  --color-violet-100: #e9e6ff;
+  --color-violet-200: #cbc4ff;
+  --color-violet-300: #a99eff;
+  --color-violet-400: #5a3dff;
+  --color-violet-500: #2200f6;
+  --color-violet-600: #2200f6;
+  --color-violet-700: #2200f6;
+  --color-violet-800: #1a00c2;
+  --color-violet-900: #13008f;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
-  --shadow-lift: 0 4px 16px -4px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.05);
-  --shadow-pop: 0 18px 40px -12px rgb(15 23 42 / 0.25), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+  /* Gold (replaces Tailwind amber so it never reads as ember) */
+  --color-amber-50: #fefae6;
+  --color-amber-100: #fdf2c2;
+  --color-amber-200: #f4de86;
+  --color-amber-300: #e9c94f;
+  --color-amber-400: #d9ae1e;
+  --color-amber-500: #c99a0a;
+  --color-amber-600: #a87f05;
+  --color-amber-700: #7f5c00;
+  --color-amber-800: #664a00;
+  --color-amber-900: #4f3900;
+
+  /* Success fill dark enough for white text (5.5:1) */
+  --color-emerald-600: #047857;
+
+  /* Aura surface effects */
+  --grid-line: rgb(20 17 15 / 0.045);
+  --glow: rgb(255 128 40 / 0.28);
+  --glow-2: rgb(34 0 246 / 0.1);
+
+  --shadow-card: 0 1px 2px rgb(20 17 15 / 0.04), 0 1px 3px rgb(20 17 15 / 0.04);
+  --shadow-lift: 0 6px 18px -6px rgb(20 17 15 / 0.14), 0 2px 4px -2px rgb(20 17 15 / 0.06);
+  --shadow-pop: 0 22px 44px -14px rgb(20 17 15 / 0.3), 0 4px 10px -4px rgb(20 17 15 / 0.1);
+}
+
+/* ── Dark: Aura Grid ─────────────────────────────────────────────────────── */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-ink: #f6f3ef;
+  --color-body: #d8d2cb;
+  --color-muted: #a7a0ad;
+  --color-subtle: #726b7a;
+  --color-line: #26222e;
+  --color-line-strong: #353040;
+  --color-canvas: #050507;
+  --color-surface: #111016;
+  --color-soft: #18161f;
+
+  --color-brand-50: #2a190b;
+  --color-brand-100: #3a2410;
+  --color-brand-200: #5e3a18;
+  --color-brand-300: #8a5422;
+  --color-brand-500: #ff8a3d;
+  --color-brand-600: #3a1cff;
+  --color-brand-700: #ffb067;
+  --color-brand-800: #ffc68f;
+  --color-brand-900: #0b0a10;
+
+  --color-lav-50: #100e2a;
+  --color-lav-100: #17143a;
+  --color-lav-500: #7d70ff;
+  --color-violet-50: #100e2a;
+  --color-violet-100: #17143a;
+  --color-violet-200: #2b2470;
+  --color-violet-300: #3d3399;
+  --color-violet-400: #6a5cff;
+  --color-violet-500: #7d70ff;
+  --color-violet-600: #4a2eff;
+  --color-violet-700: #a69dff;
+  --color-violet-800: #bfb8ff;
+  --color-violet-900: #d6d2ff;
+
+  --color-amber-50: #1d1806;
+  --color-amber-100: #272008;
+  --color-amber-200: #4a3d0e;
+  --color-amber-300: #6b5814;
+  --color-amber-700: #f0d060;
+  --color-amber-800: #f5dc85;
+  --color-amber-900: #faeab0;
+
+  /* Remap light tints → dark tints and dark text → light text for every status palette */
+  --color-slate-50: #15141b;
+  --color-slate-100: #1d1b25;
+  --color-slate-200: #2e2b38;
+  --color-slate-300: #403b4d;
+  --color-slate-700: #d3cdd9;
+  --color-slate-800: #e4dfe9;
+  --color-slate-900: #f1edf4;
+  --color-gray-50: #141318;
+  --color-gray-100: #1c1a21;
+  --color-gray-200: #2c2932;
+  --color-gray-300: #3d3944;
+  --color-gray-600: #a8a1ae;
+  --color-gray-700: #c9c3cf;
+  --color-sky-50: #071a24;
+  --color-sky-100: #0b2533;
+  --color-sky-200: #12405a;
+  --color-sky-700: #7fd0f5;
+  --color-indigo-50: #11132e;
+  --color-indigo-100: #181b3f;
+  --color-indigo-200: #2a2f6b;
+  --color-indigo-700: #a7b0ff;
+  --color-emerald-50: #07201a;
+  --color-emerald-100: #0a2c23;
+  --color-emerald-200: #134a3a;
+  --color-emerald-700: #5fe0ad;
+  --color-emerald-800: #86e9c2;
+  --color-emerald-900: #b0f2d8;
+  --color-teal-50: #061f20;
+  --color-teal-100: #0a2b2c;
+  --color-teal-200: #134849;
+  --color-teal-700: #5fd8d4;
+  --color-teal-900: #a9eeeb;
+  --color-rose-50: #26090f;
+  --color-rose-100: #340d16;
+  --color-rose-200: #571826;
+  --color-rose-600: #ff6b81;
+  --color-rose-700: #ff8fa0;
+  --color-rose-800: #ffb0bc;
+
+  --grid-line: rgb(255 255 255 / 0.04);
+  --glow: rgb(255 122 26 / 0.42);
+  --glow-2: rgb(58 28 255 / 0.22);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 10px 24px -10px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.03);
+  --shadow-pop: 0 24px 50px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 @layer base {
@@ -36,6 +179,12 @@
   }
   body {
     @apply bg-canvas text-body;
+    /* Aura's fine grid — on the canvas only; cards stay solid so creatives are never behind it */
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    background-attachment: fixed;
   }
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
@@ -44,6 +193,9 @@
   ::selection {
     background: var(--color-brand-100);
   }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @utility card {
@@ -51,12 +203,43 @@
 }
 
 @utility field {
-  @apply w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-subtle transition outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-soft disabled:text-muted;
+  @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-subtle transition outline-none focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-soft disabled:text-muted;
 }
 
 @utility scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Section label in the Atom style: small, uppercase, widely tracked */
+@utility eyebrow {
+  @apply text-[11px] font-semibold tracking-[0.22em] text-brand-700 uppercase;
+}
+
+/* Aura hero band: grid + ember glow, used only for page openers (never behind work under review) */
+@utility aura-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface);
+  background-image:
+    radial-gradient(55% 120% at 88% 120%, var(--glow), transparent 70%),
+    radial-gradient(40% 90% at 8% -30%, var(--glow-2), transparent 70%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    28px 28px,
+    28px 28px;
+}
+
+/* Ember-lit dark button used for the demo launcher */
+@utility aura-cta {
+  background-color: #0b0a10;
+  background-image: radial-gradient(90% 140% at 100% 130%, rgb(255 122 26 / 0.55), transparent 65%);
+  border: 1px solid rgb(255 255 255 / 0.08);
 }
 
 .toast-in {
@@ -90,10 +273,10 @@
 }
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgb(91 95 230 / 0.45);
+    box-shadow: 0 0 0 0 rgb(255 122 26 / 0.45);
   }
   100% {
-    box-shadow: 0 0 0 10px rgb(91 95 230 / 0);
+    box-shadow: 0 0 0 10px rgb(255 122 26 / 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {

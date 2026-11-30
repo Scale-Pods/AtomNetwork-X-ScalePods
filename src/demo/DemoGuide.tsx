@@ -20,21 +20,21 @@ export function DemoGuide() {
     return (
       <button
         onClick={() => setMin(false)}
-        className="fixed right-4 bottom-4 z-[60] flex items-center gap-2 rounded-full bg-brand-900 px-4 py-2.5 text-sm font-semibold text-white shadow-pop hover:bg-brand-700"
+        className="fixed right-4 bottom-4 z-[60] flex items-center gap-2 aura-cta rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-pop hover:brightness-110"
       >
         <PlayCircle className="size-4" /> Demo step {step + 1}/{DEMO_STEPS.length}
       </button>
     )
 
   return (
-    <aside className="pop-in fixed right-4 bottom-4 z-[60] w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-brand-900/10 bg-white shadow-pop" aria-label="Creative lifecycle demo guide">
-      <div className="flex items-center justify-between bg-brand-900 px-4 py-2.5 text-white">
+    <aside className="pop-in fixed right-4 bottom-4 z-[60] w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop" aria-label="Creative lifecycle demo guide">
+      <div className="aura-cta flex items-center justify-between rounded-none border-0 px-4 py-2.5 text-white">
         <p className="text-xs font-semibold tracking-wide uppercase">Creative Lifecycle Demo</p>
         <div className="flex items-center gap-1">
-          <button onClick={() => setMin(true)} className="rounded p-1 text-brand-200 hover:bg-white/10 hover:text-white" aria-label="Minimise guide">
+          <button onClick={() => setMin(true)} className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Minimise guide">
             <Minimize2 className="size-4" />
           </button>
-          <button onClick={stop} className="rounded p-1 text-brand-200 hover:bg-white/10 hover:text-white" aria-label="Close guide">
+          <button onClick={stop} className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close guide">
             <X className="size-4" />
           </button>
         </div>
@@ -45,12 +45,12 @@ export function DemoGuide() {
             key={i}
             onClick={() => go(i)}
             aria-label={`Go to step ${i + 1}`}
-            className={cx('h-1.5 flex-1 rounded-full transition', i < step ? 'bg-brand-500' : i === step ? 'bg-brand-900' : 'bg-line')}
+            className={cx('h-1.5 flex-1 rounded-full transition', i < step ? 'bg-brand-600' : i === step ? 'bg-brand-500' : 'bg-line')}
           />
         ))}
       </div>
       <div className="px-4 pt-3 pb-4">
-        <p className="text-xs font-semibold text-brand-600">
+        <p className="text-xs font-semibold text-brand-700">
           Step {step + 1} of {DEMO_STEPS.length} · {s.role === 'atom' ? 'Atom View' : 'Client View'}
         </p>
         <h3 className="mt-1 text-sm font-semibold text-ink">{s.title}</h3>

@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           const Icon = t.kind === 'success' ? CircleCheck : t.kind === 'error' ? CircleAlert : Info
           const tone = t.kind === 'success' ? 'text-emerald-600' : t.kind === 'error' ? 'text-rose-600' : 'text-indigo-600'
           return (
-            <div key={t.id} className="toast-in pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 shadow-pop">
+            <div key={t.id} className="toast-in pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-pop">
               <Icon className={`mt-0.5 size-5 shrink-0 ${tone}`} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">{t.title}</p>

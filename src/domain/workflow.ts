@@ -35,7 +35,7 @@ export const STATUS_META: Record<Status, { label: string; tone: Tone }> = {
   in_progress: { label: 'In Progress', tone: 'blue' },
   internal_review: { label: 'Internal Review', tone: 'indigo' },
   client_review: { label: 'Client Review', tone: 'violet' },
-  revision_required: { label: 'Revision Required', tone: 'amber' },
+  revision_required: { label: 'Revision Required', tone: 'rose' },
   approved: { label: 'Approved', tone: 'emerald' },
   delivered: { label: 'Delivered', tone: 'teal' },
   on_hold: { label: 'On Hold', tone: 'gray' },
@@ -49,7 +49,7 @@ export const CLIENT_STAGE_ORDER: ClientStage[] = ['production', 'awaiting_review
 export const CLIENT_STAGE_META: Record<ClientStage, { label: string; tone: Tone; hint: string }> = {
   production: { label: 'In production', tone: 'slate', hint: 'Atom is working on it' },
   awaiting_review: { label: 'Awaiting your review', tone: 'violet', hint: 'Ready for your feedback or approval' },
-  changes: { label: 'Changes in progress', tone: 'amber', hint: 'Atom is applying your feedback' },
+  changes: { label: 'Changes in progress', tone: 'rose', hint: 'Atom is applying your feedback' },
   approved: { label: 'Approved', tone: 'emerald', hint: 'Final files being prepared' },
   delivered: { label: 'Delivered', tone: 'teal', hint: 'Final files available to download' },
   on_hold: { label: 'On hold', tone: 'gray', hint: 'Paused' },
@@ -75,7 +75,7 @@ export function clientStage(status: Status): ClientStage {
 export const APPROVAL_META: Record<ApprovalStatus, { label: string; tone: Tone }> = {
   awaiting_submission: { label: 'Awaiting Submission', tone: 'slate' },
   awaiting_client_review: { label: 'Awaiting Client Review', tone: 'violet' },
-  revision_requested: { label: 'Revision Requested', tone: 'amber' },
+  revision_requested: { label: 'Revision Requested', tone: 'rose' },
   approved: { label: 'Approved', tone: 'emerald' },
 }
 
