@@ -36,10 +36,10 @@ import { Avatar, ConfirmDialog } from '../ui/kit'
 export function AtomMark({ compact }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-baseline leading-none select-none" aria-label="Atom">
-      <span className={cx('relative -top-[0.32em] mr-1 font-normal text-violet-400', compact ? 'text-[19px]' : 'text-[23px]')} aria-hidden>
+      <span className={cx('relative -top-[0.3em] mr-0.5 font-normal text-brand-500', compact ? 'text-[19px]' : 'text-[23px]')} aria-hidden>
         ^
       </span>
-      <span className={cx('font-light tracking-[0.34em] text-ink lowercase', compact ? 'text-[17px]' : 'text-[21px]')} aria-hidden>
+      <span className={cx('font-display tracking-[0.04em] text-ink lowercase', compact ? 'text-[17px]' : 'text-[21px]')} aria-hidden>
         atom
       </span>
     </span>
@@ -132,7 +132,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <>
                 <n.icon className="size-[18px]" />
                 <span className="flex-1">{n.label}</span>
-                {!!n.badge && <span className="rounded-full bg-brand-600 px-1.5 py-px text-[11px] font-semibold text-white">{n.badge}</span>}
+                {!!n.badge && <span className="rounded-full bg-brand-600 px-1.5 py-px text-[11px] font-semibold text-on-brand">{n.badge}</span>}
                 {isActive && (
                   <span className="text-base leading-none font-semibold text-brand-500" aria-hidden>
                     ^
@@ -148,7 +148,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           onClick={() => setConfirm('start')}
           className="aura-cta flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white transition hover:brightness-125"
         >
-          <PlayCircle className="size-[18px] text-[#ffb067]" />
+          <PlayCircle className="size-[18px] text-[#e2c38f]" />
           <span>
             Start Creative Lifecycle Demo
             <span className="block text-[11px] font-normal text-white/60">Guided 10-step walkthrough</span>
@@ -208,7 +208,7 @@ function RoleSwitcher() {
       aria-pressed={role === r}
       className={cx(
         'rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition sm:px-3',
-        role === r ? (r === 'atom' ? 'bg-brand-600 text-white shadow-sm' : 'bg-violet-600 text-white shadow-sm') : 'text-muted hover:text-ink',
+        role === r ? (r === 'atom' ? 'bg-brand-600 text-on-brand shadow-sm' : 'bg-violet-600 text-white shadow-sm') : 'text-muted hover:text-ink',
       )}
     >
       {label}

@@ -73,7 +73,7 @@ export function Files() {
             <button
               key={k.id}
               onClick={() => setKind(k.id)}
-              className={cx('rounded-lg px-3 py-1.5 text-sm font-medium transition', kind === k.id ? 'bg-brand-600 text-white' : 'bg-soft text-body hover:bg-line')}
+              className={cx('rounded-lg px-3 py-1.5 text-sm font-medium transition', kind === k.id ? 'bg-brand-600 text-on-brand' : 'bg-soft text-body hover:bg-line')}
             >
               {k.label} <span className={cx('ml-1 text-xs', kind === k.id ? 'text-brand-100' : 'text-muted')}>{counts[k.id]}</span>
             </button>

@@ -137,7 +137,7 @@ function Lifecycle({ task, rounds }: { task: Task; rounds: number }) {
                 <span
                   className={cx(
                     'flex size-7 items-center justify-center rounded-full text-xs font-semibold',
-                    done ? 'bg-brand-600 text-white' : current ? (task.status === 'revision_required' ? 'bg-rose-500 text-white ring-4 ring-rose-100' : 'bg-surface text-brand-700 ring-2 ring-brand-600') : 'bg-soft text-subtle',
+                    done ? 'bg-brand-600 text-on-brand' : current ? (task.status === 'revision_required' ? 'bg-rose-500 text-white ring-4 ring-rose-100' : 'bg-surface text-brand-700 ring-2 ring-brand-600') : 'bg-soft text-subtle',
                   )}
                 >
                   {done ? <CircleCheck className="size-4" /> : current && task.status === 'revision_required' ? <RefreshCw className="size-3.5" /> : i + 1}
@@ -229,7 +229,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
               <CourtTag task={task} />
               <span className="text-xs font-semibold text-subtle">{task.code}</span>
             </div>
-            <h1 className="mt-2 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{task.title}</h1>
+            <h1 className="mt-2 font-display text-2xl text-ink sm:text-[28px]">{task.title}</h1>
             <p className="mt-1 text-sm text-muted">
               {client(task.projectId)} · {project(task.projectId)}
               {task.campaign && ` · ${task.campaign}`} · {task.category}
@@ -459,7 +459,7 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
               <StatusBadge status={task.status} role="client" />
               <CourtTag task={task} />
             </div>
-            <h1 className="mt-2 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{task.title}</h1>
+            <h1 className="mt-2 font-display text-2xl text-ink sm:text-[28px]">{task.title}</h1>
             <p className="mt-1 text-sm text-muted">
               {project(task.projectId)} {task.campaign && `· ${task.campaign}`} · {task.category}
             </p>

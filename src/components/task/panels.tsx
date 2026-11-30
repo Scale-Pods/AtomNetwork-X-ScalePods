@@ -169,7 +169,7 @@ export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpl
               }}
               className={cx(
                 'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition',
-                current.number === v.number && !compare ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-surface text-body hover:border-line-strong',
+                current.number === v.number && !compare ? 'border-brand-600 bg-brand-600 text-on-brand' : 'border-line bg-surface text-body hover:border-line-strong',
               )}
             >
               Version {v.number}
@@ -429,7 +429,7 @@ export function ConversationPanel({ task }: { task: Task }) {
                   <div
                     className={cx(
                       'inline-block rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed',
-                      c.internal ? 'border border-amber-200 bg-amber-50 text-amber-900' : mine ? 'bg-brand-600 text-white' : 'border border-line bg-surface text-body',
+                      c.internal ? 'border border-amber-200 bg-amber-50 text-amber-900' : mine ? 'bg-brand-600 text-on-brand' : 'border border-line bg-surface text-body',
                     )}
                   >
                     {c.internal && (

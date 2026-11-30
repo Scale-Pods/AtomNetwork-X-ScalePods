@@ -17,7 +17,8 @@ import type {
   WorkspaceState,
 } from '../domain/types'
 
-export const SCHEMA_VERSION = 3
+// Bump when seed data changes so every browser reloads the fresh demo workspace.
+export const SCHEMA_VERSION = 4
 
 export type Scenario = 'default' | 'lifecycle'
 
@@ -38,17 +39,17 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
   const ago = (hours: number) => new Date(now.getTime() - hours * 3600_000).toISOString()
 
   const users: User[] = [
-    { id: 'u_ishita', name: 'Ishita Hora', title: 'Atom Project Lead', org: 'atom', color: '#4338ca' },
-    { id: 'u_priya', name: 'Priya Nair', title: 'Project Manager', org: 'atom', color: '#0e7490' },
-    { id: 'u_aditi', name: 'Aditi Sharma', title: 'Creative Designer', org: 'atom', color: '#7c3aed' },
-    { id: 'u_rohan', name: 'Rohan Mehta', title: 'Video Designer', org: 'atom', color: '#b45309' },
+    { id: 'u_ishita', name: 'Ishita Hora', title: 'Atom Project Lead', org: 'atom', color: '#7a5c2e' },
+    { id: 'u_priya', name: 'Priya Nair', title: 'Project Manager', org: 'atom', color: '#4f6b5a' },
+    { id: 'u_aditi', name: 'Aditi Sharma', title: 'Creative Designer', org: 'atom', color: '#5b4a3c' },
+    { id: 'u_rohan', name: 'Rohan Mehta', title: 'Video Designer', org: 'atom', color: '#a3360a' },
     {
       id: 'u_client',
       name: 'Ananya Desai',
       title: 'Marketing Manager · Client Reviewer',
       org: 'client',
       clientId: 'c_meridian',
-      color: '#be185d',
+      color: '#7a3e63',
     },
     {
       id: 'u_nw',

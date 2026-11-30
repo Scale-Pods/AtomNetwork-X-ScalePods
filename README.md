@@ -36,19 +36,20 @@ The **Atom View / Client View** switcher in the top bar changes persona instantl
 
 ---
 
-## Theme: Aura Grid (Atom brand)
+## Theme: Graphite & Brass
 
-The UI follows Atom Network's website (atomnetwork.in) and its Aura page.
+A classic, premium look: warm graphite and linen neutrals with muted brass accents, serif titles, and no blue anywhere.
 
-- **Font:** Montserrat, self-hosted (`@fontsource-variable/montserrat`, SIL OFL), so no request goes to Google Fonts. Page titles are light with open tracking; labels are uppercase and widely tracked, as on the website.
-- **Light and dark themes:** dark by default. The sun/moon button in the top bar toggles; the profile menu offers Light, Dark or System. The choice is saved per browser and applied before first paint, so there is no flash.
+- **Fonts:** DM Serif Display for page titles, task titles and figures (`font-display`), and DM Sans for the interface. Both are self-hosted (`@fontsource`, SIL OFL), so no request goes to Google Fonts.
+- **Light and dark themes:** light by default. The sun/moon button in the top bar toggles; the profile menu offers Light, Dark or System. The choice is saved per browser and applied before first paint, so there is no flash.
 - **Colour roles** (all defined in `src/index.css`):
-  - **Ultramarine `#2200F6`** (Atom's brand blue): primary buttons, and everything on the client's side (client review, Client View).
-  - **Ember** (Aura's glow): highlight colour for the active menu item, tabs, links and "Atom action".
-  - **Coral:** revisions and urgent. **Gold:** priority, due-soon and internal notes. Neither status colour collides with ember.
-- **Aura grid and glow:** a fine grid on the page background, plus an ember glow on the Overview banners only. Cards and creative previews always sit on solid surfaces.
-- **Contrast:** every text/background pair meets WCAG AA in both themes. Dark mode uses a lighter ultramarine tint for text, because `#2200F6` on black is only 2.4:1.
-- **Brand assets:** the "^atom" wordmark is set in Montserrat as a placeholder (`AtomMark` in `AppShell.tsx`). Replace it with Atom's official SVG logo once supplied.
+  - **Graphite:** primary buttons in light mode. In dark mode they are brass with dark text; `text-on-brand` handles both.
+  - **Brass:** the accent for the active menu item, links, tabs, the caret and progress.
+  - **Plum:** everything on the client's side (client review, Client View).
+  - **Status colours:** coral for revisions and urgent, orange for priority, due-soon and internal notes, sage for internal review, dusty steel for in progress, emerald for approved, teal for delivered.
+- **Banners:** the Overview pages have a quiet brass light in the corner. Cards and creative previews always sit on solid surfaces.
+- **Contrast:** every text/background pair meets WCAG AA (4.5:1 or better) in both themes.
+- **Brand assets:** the "^atom" wordmark is set in DM Serif Display with a brass caret as a placeholder (`AtomMark` in `AppShell.tsx`). Replace it with Atom's official SVG logo once supplied.
 
 ---
 

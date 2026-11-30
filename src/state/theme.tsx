@@ -5,7 +5,7 @@ export type Theme = 'light' | 'dark'
 
 // Same key and default as the inline script in index.html (prevents a flash on load).
 const KEY = 'scalepods.creativeOps.theme'
-const DEFAULT: ThemePref = 'dark'
+const DEFAULT: ThemePref = 'light'
 
 const media = () => window.matchMedia('(prefers-color-scheme: dark)')
 const resolve = (p: ThemePref): Theme => (p === 'system' ? (media().matches ? 'dark' : 'light') : p)

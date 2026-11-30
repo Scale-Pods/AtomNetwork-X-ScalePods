@@ -14,7 +14,7 @@ import { cx, initials } from '../../lib/format'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'soft'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:brightness-110 shadow-sm disabled:opacity-50',
+  primary: 'bg-brand-600 text-on-brand hover:brightness-110 shadow-sm disabled:opacity-50',
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-soft shadow-sm disabled:text-subtle',
   ghost: 'text-body hover:bg-soft hover:text-ink disabled:text-subtle',
   danger: 'bg-surface text-rose-700 border border-rose-200 hover:bg-rose-50 disabled:opacity-50',
@@ -276,7 +276,7 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow && <div className="mb-3">{eyebrow}</div>}
-        <h1 className={cx('font-light tracking-[0.03em] text-balance text-ink', hero ? 'text-[30px] sm:text-[40px]' : 'text-[26px] sm:text-[30px]')}>{title}</h1>
+        <h1 className={cx('font-display font-normal text-balance text-ink', hero ? 'text-[30px] sm:text-[40px]' : 'text-[26px] sm:text-[30px]')}>{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -375,7 +375,7 @@ export function Stat({ label, value, icon: Icon, tone, hint, onClick }: { label:
     <button onClick={onClick} className="card group flex w-full items-start justify-between gap-3 p-5 text-left transition hover:-translate-y-0.5 hover:shadow-lift">
       <div>
         <p className="text-sm font-medium text-muted">{label}</p>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-ink">{value}</p>
+        <p className="mt-2 font-display text-[34px] leading-none text-ink">{value}</p>
         {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       </div>
       <span className={cx('flex size-10 items-center justify-center rounded-xl', iconTone[tone])}>
