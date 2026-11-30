@@ -1,15 +1,63 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<!--
+   ____            _      ____           _
+  / ___|  ___ __ _| | ___|  _ \ ___   __| |___
+  \___ \ / __/ _` | |/ _ \ |_) / _ \ / _` / __|
+   ___) | (_| (_| | |  __/  __/ (_) | (_| \__ \
+  |____/ \___\__,_|_|\___|_|   \___/ \__,_|___/
+
+  Creative Operations Workspace · built by ScalePods for Atom
+  Brief → Assign → Version → Feedback → Approve → Deliver
+  https://www.scalepods.co
+-->
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+    <meta name="color-scheme" content="dark light" />
     <title>ScalePods | Creative Operations Workspace</title>
+    <meta name="description" content="Creative operations workspace built by ScalePods for Atom: briefs, assignments, versions, client feedback, approvals and final delivery in one place." />
+    <meta name="application-name" content="ScalePods Creative Operations" />
+    <meta name="author" content="ScalePods" />
+    <meta name="generator" content="ScalePods" />
+    <!-- Private client demo: keep it out of search engines. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#04070D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8FAF7" media="(prefers-color-scheme: light)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ScalePods" />
+    <meta property="og:title" content="ScalePods | Creative Operations Workspace" />
+    <meta property="og:description" content="Brief, produce, review and approve creatives in one place. Built by ScalePods for Atom." />
+    <meta property="og:url" content="https://atom-network.vercel.app/" />
+    <meta property="og:image" content="https://atom-network.vercel.app/brand/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ScalePods | Creative Operations Workspace" />
+    <meta name="twitter:description" content="Brief, produce, review and approve creatives in one place. Built by ScalePods for Atom." />
+    <meta name="twitter:image" content="https://atom-network.vercel.app/brand/og-image.png" />
+
+    <link rel="icon" type="image/png" href="./brand/icon.png" />
+    <link rel="apple-touch-icon" href="./brand/icon.png" />
+    <link rel="preload" href="./fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ScalePods Creative Operations Workspace",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "description": "Creative operations and approval workspace: briefs, assignments, versions, client feedback, approvals and delivery.",
+        "creator": { "@type": "Organization", "name": "ScalePods", "url": "https://www.scalepods.co" }
+      }
+    </script>
     <script>
       // Apply the saved theme before first paint so there is no flash between themes.
       try {
-        var p = localStorage.getItem('scalepods.creativeOps.theme') || 'light'
+        var p = localStorage.getItem('scalepods.creativeOps.theme.v2') || 'dark'
         var t = p === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p
         document.documentElement.dataset.theme = t
         document.documentElement.style.colorScheme = t
@@ -17,6 +65,7 @@
     </script>
   </head>
   <body>
+    <noscript>ScalePods Creative Operations Workspace needs JavaScript to run.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

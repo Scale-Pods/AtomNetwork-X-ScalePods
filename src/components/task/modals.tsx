@@ -5,7 +5,7 @@ import { approveCreative, markDelivered, newFileId, requestChanges, returnToDesi
 import { latestVersion } from '../../domain/workflow'
 import { useStore } from '../../state/store'
 import { Button, ConfirmDialog, Field, Modal } from '../ui/kit'
-import { Dropzone, FilePreview, PendingFiles } from '../ui/files'
+import { AttachButton, Dropzone, FilePreview, PendingChips, PendingFiles, usePasteFiles } from '../ui/files'
 import { cx } from '../../lib/format'
 
 /** Sample artwork for presenting without hunting for a file on disk. */
@@ -138,21 +138,26 @@ export function RequestChangesModal({ task, open, onClose, prefill }: { task: Ta
   const { run, actor } = useStore()
   const v = latestVersion(task)
   const [items, setItems] = useState<string[]>([''])
+  const [shots, setShots] = useState<FileRef[][]>([[]])
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (open) {
-      setItems(prefill?.length ? prefill : [''])
+      const start = prefill?.length ? prefill : ['']
+      setItems(start)
+      setShots(start.map(() => []))
       setError('')
     }
   }, [open, prefill])
 
+  const addShots = (i: number) => (refs: FileRef[]) => setShots((s) => s.map((x, j) => (j === i ? [...x, ...refs] : x)))
+
   const submit = () => {
-    if (!items.some((i) => i.trim())) {
+    if (!items.some((i) => i.trim()) && !shots.some((s) => s.length)) {
       setError('Add at least one feedback point so Atom knows what to change.')
       return
     }
-    const ok = run((s) => requestChanges(s, task.id, items, actor), ['Changes requested', 'Atom has been notified and the creative is back in production.'])
+    const ok = run((s) => requestChanges(s, task.id, items.map((text, i) => ({ text, files: shots[i] ?? [] })), actor), ['Changes requested', 'Atom has been notified and the creative is back in production.'])
     if (ok) onClose()
   }
 
@@ -181,34 +186,89 @@ export function RequestChangesModal({ task, open, onClose, prefill }: { task: Ta
         <div>
           <ol className="space-y-2">
             {items.map((it, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">{i + 1}</span>
-                <textarea
-                  value={it}
-                  onChange={(e) => {
-                    setError('')
-                    setItems((x) => x.map((v, j) => (j === i ? e.target.value : v)))
-                  }}
-                  rows={2}
-                  className="field resize-none"
-                  placeholder={['e.g. Reduce the headline size', 'e.g. Change the CTA placement', 'e.g. Modify the background colour'][i] ?? 'Another change'}
-                  aria-label={`Feedback point ${i + 1}`}
-                />
-                {items.length > 1 && (
-                  <button onClick={() => setItems((x) => x.filter((_, j) => j !== i))} className="mt-2 rounded p-1 text-subtle hover:bg-soft hover:text-rose-600" aria-label={`Remove point ${i + 1}`}>
-                    <Trash2 className="size-4" />
-                  </button>
-                )}
-              </li>
+              <FeedbackPoint
+                key={i}
+                index={i}
+                text={it}
+                shots={shots[i] ?? []}
+                canRemove={items.length > 1}
+                onText={(t) => {
+                  setError('')
+                  setItems((x) => x.map((v, j) => (j === i ? t : v)))
+                }}
+                onShots={addShots(i)}
+                onRemoveShot={(id) => setShots((s) => s.map((x, j) => (j === i ? x.filter((f) => f.id !== id) : x)))}
+                onRemove={() => {
+                  setItems((x) => x.filter((_, j) => j !== i))
+                  setShots((s) => s.filter((_, j) => j !== i))
+                }}
+              />
             ))}
           </ol>
-          <Button variant="ghost" size="sm" icon={Plus} className="mt-2" onClick={() => setItems((x) => [...x, ''])}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={Plus}
+            className="mt-2"
+            onClick={() => {
+              setItems((x) => [...x, ''])
+              setShots((s) => [...s, []])
+            }}
+          >
             Add another point
           </Button>
+          <p className="mt-2 text-xs text-muted">Tip: to show what you mean, copy a screenshot and paste it into a point with Ctrl+V, or attach an image.</p>
           {error && <p className="mt-2 text-sm font-medium text-rose-600">{error}</p>}
         </div>
       </div>
     </Modal>
+  )
+}
+
+function FeedbackPoint({
+  index,
+  text,
+  shots,
+  canRemove,
+  onText,
+  onShots,
+  onRemoveShot,
+  onRemove,
+}: {
+  index: number
+  text: string
+  shots: FileRef[]
+  canRemove: boolean
+  onText: (t: string) => void
+  onShots: (refs: FileRef[]) => void
+  onRemoveShot: (id: string) => void
+  onRemove: () => void
+}) {
+  const onPaste = usePasteFiles(onShots)
+  return (
+    <li className="flex items-start gap-2">
+      <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">{index + 1}</span>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <textarea
+          value={text}
+          onChange={(e) => onText(e.target.value)}
+          onPaste={onPaste}
+          rows={2}
+          className="field resize-none"
+          placeholder={['e.g. Reduce the headline size', 'e.g. Change the CTA placement', 'e.g. Modify the background colour'][index] ?? 'Another change'}
+          aria-label={`Feedback point ${index + 1}`}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <PendingChips files={shots} onRemove={onRemoveShot} />
+          <AttachButton onFiles={onShots} label="Add screenshot" />
+        </div>
+      </div>
+      {canRemove && (
+        <button onClick={onRemove} className="mt-2 rounded p-1 text-subtle hover:bg-soft hover:text-rose-600" aria-label={`Remove point ${index + 1}`}>
+          <Trash2 className="size-4" />
+        </button>
+      )}
+    </li>
   )
 }
 

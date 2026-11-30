@@ -40,6 +40,29 @@ function svg(w: number, h: number, body: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
 }
 
+/** Generic campaign poster used for the wider seed set (new creatives and delivery history). */
+function poster(o: { w: number; h: number; bg: string; accent: string; eyebrow: string; l1: string; l2: string; sub: string; cta: string; dark?: boolean; phone?: boolean }) {
+  const ink = o.dark ? '#ffffff' : '#111827'
+  const soft = o.dark ? 'rgba(255,255,255,.72)' : '#4b5563'
+  const big = Math.round(Math.min(o.w, o.h) * 0.085)
+  const top = Math.round(o.h * 0.36)
+  return svg(
+    o.w,
+    o.h,
+    `<rect width="${o.w}" height="${o.h}" fill="${o.bg}"/>
+     <circle cx="${o.w * 0.86}" cy="${o.h * 0.2}" r="${Math.min(o.w, o.h) * 0.32}" fill="${o.accent}" opacity=".16"/>
+     ${mark(56, 52, o.dark)}
+     <text x="56" y="${top - big * 0.9}" ${FONT} font-size="${Math.round(big * 0.3)}" font-weight="700" letter-spacing="2" fill="${o.accent}">${o.eyebrow}</text>
+     <text x="56" y="${top}" ${FONT} font-size="${big}" font-weight="800" fill="${ink}">${o.l1}</text>
+     <text x="56" y="${top + big * 1.12}" ${FONT} font-size="${big}" font-weight="800" fill="${o.accent}">${o.l2}</text>
+     <text x="56" y="${top + big * 1.9}" ${FONT} font-size="${Math.round(big * 0.34)}" fill="${soft}">${o.sub}</text>
+     <rect x="56" y="${top + big * 2.4}" width="${o.cta.length * big * 0.21 + 60}" height="${big * 0.72}" rx="${big * 0.36}" fill="${o.accent}"/>
+     <text x="${56 + (o.cta.length * big * 0.21 + 60) / 2}" y="${top + big * 2.4 + big * 0.47}" text-anchor="middle" ${FONT} font-size="${Math.round(big * 0.3)}" font-weight="700" fill="#fff">${o.cta}</text>
+     ${o.phone ? phone(o.w * 0.66, o.h * 0.2, o.w * 0.22, o.w * 0.42, balanceScreen(o.w * 0.198, o.accent), o.dark) : ''}
+     ${demoTag(o.w, o.h, o.dark)}`,
+  )
+}
+
 const ASSETS: Record<string, () => string> = {
   // Homepage Promotional Banner, V1: oversized headline, CTA up top, dark background.
   banner_v1: () =>
@@ -232,6 +255,84 @@ const ASSETS: Record<string, () => string> = {
        <text x="60" y="650" ${FONT} font-size="18" fill="#6b7280">Duration 12–15 s · 9:16 · captions burnt in · no music with lyrics</text>
        ${demoTag(1200, 700)}`,
     ),
+  appstore_v1: () =>
+    svg(
+      1200,
+      760,
+      `<rect width="1200" height="760" fill="#eef2ff"/>
+       ${['Save on autopilot', 'Goals that grow', 'Pay bills in a tap', 'Bank-grade security']
+         .map((t, i) => {
+           const w = 207
+           const screen = balanceScreen(w, ['#4338ca', '#7c3aed', '#0f766e', '#111827'][i])
+           return `<rect x="${40 + i * 285}" y="40" width="260" height="680" rx="26" fill="${['#e0e7ff', '#ede9fe', '#ccfbf1', '#e5e7eb'][i]}"/>
+             <text x="${170 + i * 285}" y="110" text-anchor="middle" ${FONT} font-size="24" font-weight="800" fill="#111827">${t}</text>
+             ${phone(55 + i * 285, 150, 230, 470, screen)}`
+         })
+         .join('')}
+       ${demoTag(1200, 760)}`,
+    ),
+  card_carousel_v1: () =>
+    svg(
+      1200,
+      640,
+      `<rect width="1200" height="640" fill="#0b1022"/>
+       ${[0, 1, 2]
+         .map(
+           (i) => `<g transform="translate(${50 + i * 380} 70)">
+             <rect width="340" height="500" rx="26" fill="${['#141b3d', '#1e1b4b', '#0f2b2b'][i]}" stroke="rgba(255,255,255,.08)"/>
+             <rect x="40" y="60" width="260" height="160" rx="18" fill="${['#4338ca', '#7c3aed', '#0f766e'][i]}"/>
+             <text x="64" y="190" ${FONT} font-size="18" fill="rgba(255,255,255,.8)">•••• 4021</text>
+             <text x="40" y="290" ${FONT} font-size="34" font-weight="800" fill="#fff">${['5% cashback', 'No joining fee', 'Lounge access'][i]}</text>
+             <text x="40" y="330" ${FONT} font-size="18" fill="rgba(255,255,255,.65)">${['On every online spend', 'Lifetime free for 2026', '8 visits a year'][i]}</text>
+             <rect x="40" y="410" width="160" height="48" rx="24" fill="#a78bfa"/>
+             <text x="120" y="441" text-anchor="middle" ${FONT} font-size="17" font-weight="700" fill="#0b1022">Apply now</text>
+           </g>`,
+         )
+         .join('')}
+       ${mark(50, 590, true)}
+       ${demoTag(1200, 640, true)}`,
+    ),
+  email_header_v1: () => poster({ w: 1200, h: 500, bg: '#fff7ed', accent: '#c2410c', eyebrow: 'FESTIVE CASHBACK', l1: 'Light up your', l2: 'savings this season.', sub: 'Up to ₹1,500 cashback on festive spends. T&amp;Cs apply.', cta: 'See offers' }),
+  story_v1: () =>
+    svg(
+      1200,
+      720,
+      `<rect width="1200" height="720" fill="#f4f3ff"/>
+       ${[0, 1, 2]
+         .map(
+           (i) => `<g transform="translate(${120 + i * 340} 40)">
+             <rect width="300" height="640" rx="30" fill="${['#4338ca', '#141b3d', '#7c3aed'][i]}"/>
+             <rect x="20" y="22" width="260" height="5" rx="3" fill="rgba(255,255,255,.35)"/>
+             <rect x="20" y="22" width="${86 * (i + 1)}" height="5" rx="3" fill="#fff"/>
+             <text x="30" y="200" ${FONT} font-size="40" font-weight="800" fill="#fff">${['Spend ₹180', 'We round up', 'You save ₹20'][i]}</text>
+             <text x="30" y="250" ${FONT} font-size="20" fill="rgba(255,255,255,.75)">${['on coffee…', 'to ₹200…', 'automatically.'][i]}</text>
+             <circle cx="150" cy="430" r="70" fill="rgba(255,255,255,.12)"/>
+             <text x="150" y="445" text-anchor="middle" ${FONT} font-size="44" font-weight="800" fill="#fff">${['₹180', '+₹20', '₹20'][i]}</text>
+           </g>`,
+         )
+         .join('')}
+       ${demoTag(1200, 720)}`,
+    ),
+  feedback_markup: () =>
+    svg(
+      900,
+      520,
+      `<rect width="900" height="520" fill="#141b3d"/>
+       <text x="40" y="200" ${FONT} font-size="62" font-weight="800" fill="#ffffff">Grow your savings,</text>
+       <text x="40" y="275" ${FONT} font-size="62" font-weight="800" fill="#ffffff">automatically.</text>
+       <rect x="40" y="40" width="170" height="48" rx="24" fill="#a78bfa"/>
+       <ellipse cx="400" cy="225" rx="390" ry="105" fill="none" stroke="#ef4444" stroke-width="6"/>
+       <rect x="520" y="360" width="350" height="120" rx="14" fill="#ffffff"/>
+       <text x="540" y="405" ${FONT} font-size="22" font-weight="700" fill="#b91c1c">Headline too big</text>
+       <text x="540" y="440" ${FONT} font-size="18" fill="#374151">It fights the phone visual. ~30% smaller?</text>
+       <text x="884" y="506" text-anchor="end" ${FONT} font-size="12" fill="rgba(255,255,255,.55)">Client screenshot · demo</text>`,
+    ),
+  h_reel: () => poster({ w: 1080, h: 1080, bg: '#1e1b4b', accent: '#f59e0b', eyebrow: 'DIWALI TEASER', l1: 'Something', l2: 'bright is coming.', sub: '15 s reel · festive teaser', cta: 'Watch', dark: true }),
+  h_score: () => poster({ w: 1200, h: 628, bg: '#ecfdf5', accent: '#047857', eyebrow: 'CREDIT SCORE', l1: 'Know your score', l2: 'in 30 seconds.', sub: 'Free, and it never affects your score.', cta: 'Check now', phone: true }),
+  h_funds: () => poster({ w: 1080, h: 1080, bg: '#f5f3ff', accent: '#6d28d9', eyebrow: 'MUTUAL FUNDS 101', l1: 'Start investing', l2: 'from ₹500.', sub: 'Slide 1 of 6 · explainer carousel', cta: 'Swipe' }),
+  h_activation: () => poster({ w: 1200, h: 500, bg: '#111827', accent: '#60a5fa', eyebrow: 'YOUR CARD IS HERE', l1: 'Activate in', l2: 'two taps.', sub: 'Set your PIN in the Meridian app.', cta: 'Activate', dark: true }),
+  h_festive: () => poster({ w: 1440, h: 800, bg: '#fff1f2', accent: '#be123c', eyebrow: 'FESTIVE OFFERS', l1: 'Celebrate more,', l2: 'spend smarter.', sub: 'Cashback on 200+ brands. T&amp;Cs apply.', cta: 'Explore offers', phone: true }),
+  h_rating: () => poster({ w: 1080, h: 1080, bg: '#eff6ff', accent: '#1d4ed8', eyebrow: 'ENJOYING MERIDIAN?', l1: 'Tell us how', l2: 'we are doing.', sub: 'In-app rating prompt visual', cta: 'Rate us' }),
   northwind_v1: () =>
     svg(
       1080,

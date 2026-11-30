@@ -9,7 +9,9 @@ import type {
   BriefInput,
   FileRef,
   Role,
+  RuleTrigger,
   Status,
+  Subtask,
   Task,
   User,
   WorkspaceState,
@@ -141,6 +143,8 @@ export function createBrief(
         ? at
         : new Date(input.receivedAt + 'T10:00:00').toISOString(),
     dueAt: new Date(input.dueAt + 'T18:00:00').toISOString(),
+    startAt: at,
+    subtasks: [],
     source: isClient ? 'portal' : input.source,
     internalNotes: isClient ? '' : input.internalNotes.trim(),
     status: 'brief_received',
@@ -256,6 +260,7 @@ export function uploadVersion(
   s = log(s, taskId, actor, `Version ${number} uploaded${number === 1 ? ' (first rendition)' : ''}`, 'atom')
   if (addressesFeedbackIds.length)
     s = log(s, taskId, actor, `Version ${number} addresses ${addressesFeedbackIds.length} feedback item(s)`, 'atom')
+  s = runRules(s, 'version_uploaded', taskId, actor)
   return s
 }
 
@@ -298,10 +303,16 @@ export function sendToClient(state: WorkspaceState, taskId: string, actor: Actor
 
 // ─── Client decisions ──────────────────────────────────────────────────────
 
+export interface FeedbackItem {
+  text: string
+  /** Screenshots / files illustrating this point. */
+  files?: FileRef[]
+}
+
 export function requestChanges(
   state: WorkspaceState,
   taskId: string,
-  items: string[],
+  items: (string | FeedbackItem)[],
   actor: Actor,
 ): WorkspaceState {
   requireClient(actor, 'request changes')
@@ -309,19 +320,26 @@ export function requestChanges(
   const v = latestVersion(task)
   if (task.status !== 'client_review' || !v || v.status !== 'client_review')
     throw new WorkflowError('There is no creative awaiting your review on this assignment.')
-  const clean = items.map((i) => i.trim()).filter(Boolean)
+  const points = items
+    .map((i) => (typeof i === 'string' ? { text: i, files: [] } : { text: i.text, files: i.files ?? [] }))
+    .map((i) => ({ ...i, text: i.text.trim() }))
+    .filter((i) => i.text || i.files.length)
+    .map((i) => ({ ...i, text: i.text || 'See attached screenshot.' }))
+  const clean = points.map((p) => p.text)
   if (!clean.length) throw new WorkflowError('Add at least one feedback point so Atom knows what to change.')
   const at = nowIso()
-  const newFeedback = clean.map((text) => ({
+  const attached = points.flatMap((p) => p.files.map((f) => ({ ...f, taskId, kind: 'attachment' as const })))
+  const newFeedback = points.map((p) => ({
     id: uid('fbk'),
     taskId,
     versionNumber: v.number,
     authorId: actor.user.id,
-    text,
+    text: p.text,
     createdAt: at,
     status: 'open' as const,
+    fileIds: p.files.length ? p.files.map((f) => f.id) : undefined,
   }))
-  let s: WorkspaceState = { ...state, feedback: [...state.feedback, ...newFeedback] }
+  let s: WorkspaceState = { ...state, feedback: [...state.feedback, ...newFeedback], files: [...attached, ...state.files] }
   s = patchTask(s, taskId, {
     status: 'revision_required',
     approvalStatus: 'revision_requested',
@@ -331,6 +349,7 @@ export function requestChanges(
   s = log(s, taskId, actor, `Client feedback received on Version ${v.number} (${clean.length} point${clean.length > 1 ? 's' : ''})`)
   s = log(s, taskId, actor, 'Revision requested')
   s = notify(s, 'atom', taskId, `${task.title}: client requested changes on Version ${v.number}`)
+  s = runRules(s, 'changes_requested', taskId, actor, { points: clean, version: v.number })
   return s
 }
 
@@ -355,13 +374,14 @@ export function approveCreative(state: WorkspaceState, taskId: string, actor: Ac
   s = approval(s, taskId, v.number, 'approved', actor)
   s = log(s, taskId, actor, `Client approved Version ${v.number}`)
   s = notify(s, 'atom', taskId, `${task.title}: Version ${v.number} approved by ${actor.user.name}`)
+  s = runRules(s, 'client_approved', taskId, actor)
   return s
 }
 
 // ─── Delivery ──────────────────────────────────────────────────────────────
 
-export function markDelivered(state: WorkspaceState, taskId: string, actor: Actor): WorkspaceState {
-  requireAtom(actor, 'deliver creatives')
+export function markDelivered(state: WorkspaceState, taskId: string, actor: Actor, viaRule = false): WorkspaceState {
+  if (!viaRule) requireAtom(actor, 'deliver creatives')
   const task = requireTask(state, taskId)
   if (task.status !== 'approved' || task.approvalStatus !== 'approved')
     throw new WorkflowError('A task cannot be marked delivered before client approval.')
@@ -389,14 +409,20 @@ export function addComment(
   text: string,
   internal: boolean,
   actor: Actor,
+  attachments: FileRef[] = [],
 ): WorkspaceState {
   requireTask(state, taskId)
-  if (!text.trim()) throw new WorkflowError('Write a message first.')
+  if (!text.trim() && !attachments.length) throw new WorkflowError('Write a message or attach a file first.')
   if (internal && actor.role !== 'atom') throw new WorkflowError('Only Atom can post internal notes.')
   const task = requireTask(state, taskId)
+  const files = attachments.map((f) => ({ ...f, taskId, kind: 'attachment' as const }))
   let s: WorkspaceState = {
     ...state,
-    comments: [...state.comments, { id: uid('cmt'), taskId, authorId: actor.user.id, text: text.trim(), createdAt: nowIso(), internal }],
+    files: [...files, ...state.files],
+    comments: [
+      ...state.comments,
+      { id: uid('cmt'), taskId, authorId: actor.user.id, text: text.trim(), createdAt: nowIso(), internal, fileIds: files.length ? files.map((f) => f.id) : undefined },
+    ],
   }
   s = patchTask(s, taskId, { lastSeen: { ...task.lastSeen, [actor.role]: nowIso() } })
   if (!internal) s = notify(s, actor.role === 'atom' ? 'client' : 'atom', taskId, `${actor.user.name} commented on ${task.title}`)
@@ -429,3 +455,140 @@ export function markNotificationsRead(state: WorkspaceState, role: Role, taskId?
 }
 
 export const newFileId = () => uid('fil')
+
+// ─── Subtasks & time (Atom working detail, never shown to the client) ─────
+
+function patchSubtasks(state: WorkspaceState, task: Task, subtasks: Subtask[]): WorkspaceState {
+  return patchTask(state, task.id, { subtasks })
+}
+
+export function addSubtask(
+  state: WorkspaceState,
+  taskId: string,
+  input: { title: string; parentId?: string; assigneeId?: string; dueAt?: string },
+  actor: Actor,
+): WorkspaceState {
+  requireAtom(actor, 'manage subtasks')
+  const task = requireTask(state, taskId)
+  const title = input.title.trim()
+  if (!title) throw new WorkflowError('Give the subtask a name.')
+  const sub: Subtask = { id: uid('sub'), title, parentId: input.parentId, assigneeId: input.assigneeId || undefined, dueAt: input.dueAt, done: false }
+  // Insert after the parent's last descendant so the tree reads top to bottom.
+  const list = [...task.subtasks]
+  let idx = list.length
+  if (input.parentId) {
+    const ids = new Set([input.parentId])
+    list.forEach((s, i) => {
+      if (s.parentId && ids.has(s.parentId)) ids.add(s.id)
+      if (ids.has(s.id)) idx = i + 1
+    })
+  }
+  list.splice(idx, 0, sub)
+  let s = patchSubtasks(state, task, list)
+  s = log(s, taskId, actor, `Subtask added: ${title}`, 'atom')
+  return s
+}
+
+export function updateSubtask(state: WorkspaceState, taskId: string, subId: string, patch: Partial<Pick<Subtask, 'title' | 'assigneeId' | 'dueAt'>>, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'manage subtasks')
+  const task = requireTask(state, taskId)
+  return patchSubtasks(state, task, task.subtasks.map((x) => (x.id === subId ? { ...x, ...patch } : x)))
+}
+
+export function toggleSubtask(state: WorkspaceState, taskId: string, subId: string, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'manage subtasks')
+  const task = requireTask(state, taskId)
+  const target = task.subtasks.find((x) => x.id === subId)
+  if (!target) throw new WorkflowError('Subtask not found.')
+  const done = !target.done
+  // Completing a parent completes its children; reopening a child reopens its parents.
+  const descendants = new Set<string>([subId])
+  task.subtasks.forEach((x) => x.parentId && descendants.has(x.parentId) && descendants.add(x.id))
+  const ancestors = new Set<string>()
+  let p = target.parentId
+  while (p) {
+    ancestors.add(p)
+    p = task.subtasks.find((x) => x.id === p)?.parentId
+  }
+  const at = nowIso()
+  const next = task.subtasks.map((x) =>
+    descendants.has(x.id) && done ? { ...x, done: true, doneAt: x.doneAt ?? at } : x.id === subId || (!done && ancestors.has(x.id)) ? { ...x, done, doneAt: done ? at : undefined } : x,
+  )
+  let s = patchSubtasks(state, task, next)
+  if (done) s = log(s, taskId, actor, `Subtask completed: ${target.title}`, 'atom')
+  if (done && next.length && next.every((x) => x.done)) s = runRules(s, 'subtasks_done', taskId, actor)
+  return s
+}
+
+export function deleteSubtask(state: WorkspaceState, taskId: string, subId: string, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'manage subtasks')
+  const task = requireTask(state, taskId)
+  const gone = new Set<string>([subId])
+  task.subtasks.forEach((x) => x.parentId && gone.has(x.parentId) && gone.add(x.id))
+  return patchSubtasks(state, task, task.subtasks.filter((x) => !gone.has(x.id)))
+}
+
+export function logTime(state: WorkspaceState, taskId: string, hours: number, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'log time')
+  const task = requireTask(state, taskId)
+  if (!(hours > 0)) throw new WorkflowError('Enter the hours spent.')
+  let s = patchTask(state, taskId, { loggedHours: Math.round(((task.loggedHours ?? 0) + hours) * 10) / 10 })
+  s = log(s, taskId, actor, `${hours} h logged`, 'atom')
+  return s
+}
+
+export function setEstimate(state: WorkspaceState, taskId: string, hours: number, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'plan effort')
+  return patchTask(state, taskId, { estimateHours: Math.max(0, hours) })
+}
+
+// ─── Automations ───────────────────────────────────────────────────────────
+
+export function setRuleEnabled(state: WorkspaceState, ruleId: string, enabled: boolean, actor: Actor): WorkspaceState {
+  requireAtom(actor, 'change automations')
+  return { ...state, rules: state.rules.map((r) => (r.id === ruleId ? { ...r, enabled } : r)) }
+}
+
+/** Runs every enabled, live rule for a trigger. Each rule logs what it did as "Automation". */
+function runRules(state: WorkspaceState, trigger: RuleTrigger, taskId: string, actor: Actor, ctx: { points?: string[]; version?: number } = {}): WorkspaceState {
+  let s = state
+  for (const rule of state.rules.filter((r) => r.trigger === trigger && r.enabled && r.live)) {
+    const task = requireTask(s, taskId)
+    const lead = s.users.find((u) => u.org === 'atom')!
+    const bot: Actor = { user: { ...lead, name: 'Automation' }, role: 'atom' }
+    let ran = true
+    switch (rule.id) {
+      case 'r_feedback_subtask': {
+        const due = new Date(Date.now() + 2 * 86_400_000).toISOString()
+        const parent: Subtask = { id: uid('sub'), title: `Apply client feedback (V${ctx.version ?? '?'})`, assigneeId: task.assigneeId, dueAt: due, done: false }
+        const kids: Subtask[] = (ctx.points ?? []).map((p) => ({ id: uid('sub'), title: p.length > 70 ? p.slice(0, 67) + '…' : p, assigneeId: task.assigneeId, dueAt: due, done: false, parentId: parent.id }))
+        s = patchTask(s, taskId, { subtasks: [...task.subtasks, parent, ...kids] })
+        s = log(s, taskId, bot, `Automation: feedback turned into ${kids.length} to-do${kids.length === 1 ? '' : 's'} for ${userName(s, task.assigneeId)}`, 'atom')
+        break
+      }
+      case 'r_approved_close': {
+        const at = nowIso()
+        const open = task.subtasks.filter((x) => !x.done).length
+        s = patchTask(s, taskId, { subtasks: task.subtasks.map((x) => (x.done ? x : { ...x, done: true, doneAt: at })) })
+        s = log(s, taskId, bot, `Automation: checklist closed${open ? ` (${open} open subtask${open === 1 ? '' : 's'} ticked)` : ''}; ready to deliver`, 'atom')
+        break
+      }
+      case 'r_auto_deliver':
+        if (task.status === 'approved') s = markDelivered(s, taskId, bot, true)
+        else ran = false
+        break
+      case 'r_version_review':
+        s = notify(s, 'atom', taskId, `${task.title}: Version ${task.versions.length} is waiting for internal review`)
+        break
+      case 'r_subtasks_done':
+        s = notify(s, 'atom', taskId, `${task.title}: every subtask is done. Upload the version for review.`)
+        s = log(s, taskId, bot, 'Automation: all subtasks complete, owner reminded to upload the version', 'atom')
+        break
+      default:
+        ran = false
+    }
+    if (ran) s = { ...s, rules: s.rules.map((r) => (r.id === rule.id ? { ...r, runs: r.runs + 1, lastRunAt: nowIso() } : r)) }
+  }
+  void actor
+  return s
+}

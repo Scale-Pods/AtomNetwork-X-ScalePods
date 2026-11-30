@@ -1,231 +1,282 @@
 @import 'tailwindcss';
 
 /*
-  Graphite & Brass theme — Atom Creative Operations Workspace.
-  ─ Type: DM Serif Display for titles and figures (font-display), DM Sans for the interface. Both self-hosted, SIL OFL.
-  ─ Graphite = primary fill (light). Brass = accent: active nav, links, tabs, caret, and the primary fill in dark.
-    brand-600 is the primary fill; text on it uses `text-on-brand` (cream on graphite / graphite on brass).
-  ─ Plum (violet/lav scales) = everything on the client's side (client review, Client View).
-  ─ Orange (amber scale) = priority / due-soon / internal notes. Coral (rose) = revisions & urgent.
-    Sage (indigo scale) = internal review. Dusty steel (sky) = in progress. Warm stone (slate/gray) = neutral states.
-  No blue anywhere. Light values live in @theme; :root[data-theme="dark"] redefines the same variables.
+  ScalePods design system — Creative Operations Workspace (built by ScalePods for Atom).
+  Mirrors ScalePods Growth OS / scalepods.co:
+  ─ Type: Inter for the interface, Instrument Serif (italic) for editorial accents. Self-hosted, SIL OFL.
+  ─ Sage (#B1D997) = primary accent: nav, primary buttons (dark-green text on sage), links, focus.
+  ─ Electric blue (#63A5E7) = everything on the client's side (client review, Client View).
+  ─ Terracotta (#CC6B49) = priority, due soon, internal notes. Rose = revisions / overdue.
+  ─ Lavender = in progress · Gold = internal review · Emerald = approved · Teal = delivered.
+  ─ Cyber navy (#04070D) dark theme is the default; Mint alabaster (#F8FAF7) light theme.
+  Light values live in @theme; :root[data-theme="dark"] redefines the same variables.
 */
+
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/Inter-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/Inter-Italic.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/Inter-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/Inter-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/Inter-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/InstrumentSerif-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/InstrumentSerif-Italic.woff2') format('woff2'); }
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: 'DM Sans Variable', 'DM Sans', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
-  --font-display: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: Menlo, Monaco, Consolas, 'Fira Code', monospace;
 
-  /* Neutrals: linen paper, warm graphite ink */
-  --color-ink: #1f1e1c;
-  --color-body: #3d3933;
-  --color-muted: #6f675d;
-  --color-subtle: #a39a8e;
-  --color-line: #e5dfd6;
-  --color-line-strong: #d3cbbf;
-  --color-canvas: #f6f4f0;
+  /* Neutrals — mint alabaster */
+  --color-ink: #04070d;
+  --color-body: #2a2f36;
+  --color-muted: #5b636d;
+  --color-subtle: #949b95;
+  --color-line: #e3e9de;
+  --color-line-strong: #cdd6c5;
+  --color-canvas: #f8faf7;
   --color-surface: #ffffff;
-  --color-soft: #f0ece6;
+  --color-soft: #eef3ea;
 
-  /* Brass accent; 600 = primary fill (graphite in light) */
-  --color-brand-50: #f7f0e4;
-  --color-brand-100: #efe2cc;
-  --color-brand-200: #e0c9a3;
-  --color-brand-300: #cfae7a;
-  --color-brand-500: #a8824a;
-  --color-brand-600: #1f1e1c;
-  --color-brand-700: #7a5c2e;
-  --color-brand-800: #5e4622;
-  --color-brand-900: #1f1e1c;
-  --color-on-brand: #f6ead2;
+  /* Sage; 600 = primary fill (dark-green text on it), 700 = links/active text */
+  --color-brand-50: #f1f7ec;
+  --color-brand-100: #e2efd7;
+  --color-brand-200: #c8e1b4;
+  --color-brand-300: #a9cf8c;
+  --color-brand-400: #9cc77c;
+  --color-brand-500: #6f9e4b;
+  --color-brand-600: #8fbc6a;
+  --color-brand-700: #3d6a24;
+  --color-brand-800: #2f541b;
+  --color-brand-900: #0b1a08;
+  --color-on-brand: #0b1a08;
 
-  /* Plum — the client's colour */
-  --color-lav-50: #f8f0f5;
-  --color-lav-100: #f1e3ec;
-  --color-lav-500: #7a3e63;
-  --color-violet-50: #f8f0f5;
-  --color-violet-100: #f1e3ec;
-  --color-violet-200: #dfc1d3;
-  --color-violet-300: #c999b6;
-  --color-violet-400: #9b5a82;
-  --color-violet-500: #7a3e63;
-  --color-violet-600: #7a3e63;
-  --color-violet-700: #6b3456;
-  --color-violet-800: #57294a;
-  --color-violet-900: #43203a;
+  /* Electric blue — the client's colour (mapped onto violet/lav) */
+  --color-lav-50: #eef5fd;
+  --color-lav-100: #ddeafa;
+  --color-lav-500: #2f78c4;
+  --color-violet-50: #eef5fd;
+  --color-violet-100: #ddeafa;
+  --color-violet-200: #b9d5f4;
+  --color-violet-300: #8dbbec;
+  --color-violet-400: #5d9ee3;
+  --color-violet-500: #408cd6;
+  --color-violet-600: #2a6fb5;
+  --color-violet-700: #1f5d9c;
+  --color-violet-800: #1a4c80;
+  --color-violet-900: #143a62;
 
-  /* Orange (replaces amber so it never reads as brass) */
-  --color-amber-50: #fff4ec;
-  --color-amber-100: #ffe6d4;
-  --color-amber-200: #fbc9a4;
-  --color-amber-300: #f6a26a;
-  --color-amber-400: #ee7a38;
-  --color-amber-500: #dd5f1c;
-  --color-amber-600: #c2410c;
-  --color-amber-700: #a3360a;
-  --color-amber-800: #862d0b;
-  --color-amber-900: #6b260d;
+  /* Terracotta — priority, due soon, internal notes (mapped onto amber) */
+  --color-amber-50: #fcf2ee;
+  --color-amber-100: #f8e3da;
+  --color-amber-200: #efc3b1;
+  --color-amber-300: #e39d82;
+  --color-amber-400: #d77f5f;
+  --color-amber-500: #cc6b49;
+  --color-amber-600: #b0532f;
+  --color-amber-700: #964425;
+  --color-amber-800: #7a371e;
+  --color-amber-900: #5e2b18;
 
-  /* Sage — internal review */
-  --color-indigo-50: #f2f4ee;
-  --color-indigo-100: #e7ebdf;
-  --color-indigo-200: #cdd5bc;
-  --color-indigo-500: #6f7d52;
-  --color-indigo-600: #5b6843;
-  --color-indigo-700: #4a5536;
+  /* Gold — internal review (mapped onto indigo) */
+  --color-indigo-50: #fbf6e8;
+  --color-indigo-100: #f5ebcc;
+  --color-indigo-200: #e9d499;
+  --color-indigo-500: #b8892b;
+  --color-indigo-600: #9a7020;
+  --color-indigo-700: #7c5a18;
 
-  /* Dusty steel — in progress */
-  --color-sky-50: #eef5f6;
-  --color-sky-100: #dcebee;
-  --color-sky-200: #b9d6dc;
-  --color-sky-500: #4f8b98;
-  --color-sky-700: #2f6470;
+  /* Lavender — in progress (mapped onto sky / blue) */
+  --color-sky-50: #f4effc;
+  --color-sky-100: #e9dff8;
+  --color-sky-200: #d3c0f0;
+  --color-sky-500: #8e6bd1;
+  --color-sky-700: #6142a6;
+  --color-blue-50: #f4effc;
+  --color-blue-100: #e9dff8;
+  --color-blue-200: #d3c0f0;
+  --color-blue-500: #8e6bd1;
+  --color-blue-600: #7653bf;
+  --color-blue-700: #6142a6;
 
-  /* Warm stone neutrals (replace Tailwind's blue-grey slate/gray) */
-  --color-slate-50: #faf9f7;
-  --color-slate-100: #f1eee9;
-  --color-slate-200: #e3ded6;
-  --color-slate-300: #cec6bb;
-  --color-slate-400: #a69d91;
-  --color-slate-500: #857c70;
-  --color-slate-600: #6b6358;
-  --color-slate-700: #4f4840;
-  --color-slate-800: #38322c;
-  --color-slate-900: #24201c;
-  --color-gray-50: #f9f8f6;
-  --color-gray-100: #f0ede8;
-  --color-gray-200: #e2ddd5;
-  --color-gray-300: #ccc4b9;
-  --color-gray-400: #a39a8e;
-  --color-gray-500: #847b6f;
-  --color-gray-600: #6b6358;
-  --color-gray-700: #4f4840;
+  /* Cool neutrals with a hint of sage */
+  --color-slate-50: #f6f8f5;
+  --color-slate-100: #eef2ec;
+  --color-slate-200: #dfe5db;
+  --color-slate-300: #c7cfc3;
+  --color-slate-400: #9aa39a;
+  --color-slate-500: #78817a;
+  --color-slate-600: #5b636d;
+  --color-slate-700: #3c434b;
+  --color-slate-800: #262c33;
+  --color-slate-900: #11161c;
+  --color-gray-50: #f6f8f5;
+  --color-gray-100: #eef2ec;
+  --color-gray-200: #dfe5db;
+  --color-gray-300: #c7cfc3;
+  --color-gray-400: #9aa39a;
+  --color-gray-500: #78817a;
+  --color-gray-600: #5b636d;
+  --color-gray-700: #3c434b;
 
-  /* Success fill dark enough for white text */
   --color-emerald-600: #047857;
 
-  /* Banner wash (replaces Aura's grid + glow with a quiet brass light) */
-  --grid-line: transparent;
-  --glow: rgb(168 130 74 / 0.16);
-  --glow-2: rgb(122 62 99 / 0.05);
+  --glow: rgb(143 188 106 / 0.22);
+  --glow-2: rgb(64 140 214 / 0.14);
+  --ambient-1: rgb(143 188 106 / 0.16);
+  --ambient-2: rgb(64 140 214 / 0.11);
 
-  --shadow-card: 0 1px 2px rgb(31 30 28 / 0.04), 0 1px 3px rgb(31 30 28 / 0.04);
-  --shadow-lift: 0 8px 22px -8px rgb(31 30 28 / 0.16), 0 2px 4px -2px rgb(31 30 28 / 0.06);
-  --shadow-pop: 0 24px 48px -16px rgb(31 30 28 / 0.32), 0 4px 10px -4px rgb(31 30 28 / 0.1);
+  --shadow-card: 0 1px 2px rgb(4 7 13 / 0.04), 0 4px 12px rgb(4 7 13 / 0.04);
+  --shadow-lift: 0 2px 4px rgb(4 7 13 / 0.06), 0 12px 28px -8px rgb(4 7 13 / 0.14);
+  --shadow-pop: 0 4px 10px rgb(4 7 13 / 0.08), 0 28px 56px -16px rgb(4 7 13 / 0.3);
 }
 
-/* ── Dark: warm charcoal with brass ──────────────────────────────────────── */
+/* ── Dark: ScalePods cyber navy ──────────────────────────────────────────── */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-ink: #f2ede6;
-  --color-body: #d9d2c8;
-  --color-muted: #a59c90;
-  --color-subtle: #766e64;
-  --color-line: #2e2a26;
-  --color-line-strong: #3d3833;
-  --color-canvas: #121110;
-  --color-surface: #1c1a18;
-  --color-soft: #23211e;
+  --color-ink: #eef1f4;
+  --color-body: #c9cfd7;
+  --color-muted: #8d95a2;
+  --color-subtle: #5f6775;
+  --color-line: #1b2029;
+  --color-line-strong: #29303c;
+  --color-canvas: #04070d;
+  --color-surface: #0a0d13;
+  --color-soft: #11151d;
 
-  --color-brand-50: #261f14;
-  --color-brand-100: #312818;
-  --color-brand-200: #4c3d24;
-  --color-brand-300: #6e5733;
-  --color-brand-500: #c9a46a;
-  --color-brand-600: #c9a46a;
-  --color-brand-700: #e2c38f;
-  --color-brand-800: #ecd5ab;
-  --color-brand-900: #121110;
-  --color-on-brand: #1a1408;
+  --color-brand-50: #111a0e;
+  --color-brand-100: #172412;
+  --color-brand-200: #2a3f20;
+  --color-brand-300: #45632f;
+  --color-brand-400: #8fb876;
+  --color-brand-500: #b1d997;
+  --color-brand-600: #b1d997;
+  --color-brand-700: #c3e4ad;
+  --color-brand-800: #d6eec6;
+  --color-brand-900: #04070d;
+  --color-on-brand: #0b1a08;
 
-  --color-lav-50: #1f1219;
-  --color-lav-100: #2a1822;
-  --color-lav-500: #c98fb2;
-  --color-violet-50: #1f1219;
-  --color-violet-100: #2a1822;
-  --color-violet-200: #4a2a3d;
-  --color-violet-300: #6a3d58;
-  --color-violet-400: #b97aa0;
-  --color-violet-500: #c98fb2;
-  --color-violet-600: #8e4a74;
-  --color-violet-700: #e5b9d3;
-  --color-violet-800: #eecbdf;
-  --color-violet-900: #f6e1ed;
+  --color-lav-50: #0b1522;
+  --color-lav-100: #0f1d2f;
+  --color-lav-500: #7eb6ee;
+  --color-violet-50: #0b1522;
+  --color-violet-100: #0f1d2f;
+  --color-violet-200: #1b3655;
+  --color-violet-300: #2a5280;
+  --color-violet-400: #63a5e7;
+  --color-violet-500: #63a5e7;
+  --color-violet-600: #2f78c4;
+  --color-violet-700: #9dc8f2;
+  --color-violet-800: #bcdaf6;
+  --color-violet-900: #d9eafa;
 
-  --color-amber-50: #2a1407;
-  --color-amber-100: #361a0b;
-  --color-amber-200: #5a2c13;
-  --color-amber-300: #7d3d19;
-  --color-amber-700: #ffab7f;
-  --color-amber-800: #ffc4a3;
-  --color-amber-900: #ffdac6;
+  --color-amber-50: #1d100b;
+  --color-amber-100: #28160f;
+  --color-amber-200: #4a2819;
+  --color-amber-300: #6d3a24;
+  --color-amber-500: #e08664;
+  --color-amber-600: #e08664;
+  --color-amber-700: #f0a487;
+  --color-amber-800: #f6c1ac;
+  --color-amber-900: #fadacd;
 
-  --color-indigo-50: #171a12;
-  --color-indigo-100: #1f2418;
-  --color-indigo-200: #343d27;
-  --color-indigo-700: #c7d4a8;
+  --color-indigo-50: #1a150a;
+  --color-indigo-100: #241c0d;
+  --color-indigo-200: #463716;
+  --color-indigo-500: #d9b257;
+  --color-indigo-600: #d9b257;
+  --color-indigo-700: #ecd08e;
 
-  --color-sky-50: #0e1a1d;
-  --color-sky-100: #132428;
-  --color-sky-200: #203d44;
-  --color-sky-700: #a3d2dd;
+  --color-sky-50: #150f22;
+  --color-sky-100: #1d152f;
+  --color-sky-200: #36285a;
+  --color-sky-500: #ad8fea;
+  --color-sky-700: #cbb6f3;
+  --color-blue-50: #150f22;
+  --color-blue-100: #1d152f;
+  --color-blue-200: #36285a;
+  --color-blue-500: #ad8fea;
+  --color-blue-600: #ad8fea;
+  --color-blue-700: #cbb6f3;
 
-  --color-slate-50: #1a1917;
-  --color-slate-100: #23211e;
-  --color-slate-200: #34312c;
-  --color-slate-300: #47423b;
-  --color-slate-700: #d7d0c6;
-  --color-slate-800: #e6e0d7;
-  --color-slate-900: #f2ede6;
-  --color-gray-50: #191816;
-  --color-gray-100: #22201d;
-  --color-gray-200: #33302b;
-  --color-gray-300: #46413a;
-  --color-gray-600: #a8a094;
-  --color-gray-700: #cbc3b8;
+  --color-slate-50: #0d1117;
+  --color-slate-100: #131820;
+  --color-slate-200: #1f2530;
+  --color-slate-300: #2d3441;
+  --color-slate-400: #5f6775;
+  --color-slate-500: #7b8492;
+  --color-slate-600: #9aa2ae;
+  --color-slate-700: #c9cfd7;
+  --color-slate-800: #dde2e8;
+  --color-slate-900: #eef1f4;
+  --color-gray-50: #0d1117;
+  --color-gray-100: #131820;
+  --color-gray-200: #1f2530;
+  --color-gray-300: #2d3441;
+  --color-gray-500: #7b8492;
+  --color-gray-600: #9aa2ae;
+  --color-gray-700: #c9cfd7;
 
-  --color-emerald-50: #0c1f17;
-  --color-emerald-100: #102a1f;
-  --color-emerald-200: #1b4632;
+  --color-emerald-50: #0b1a13;
+  --color-emerald-100: #0f2419;
+  --color-emerald-200: #1a4330;
+  --color-emerald-500: #4ec88f;
+  --color-emerald-600: #047857;
   --color-emerald-700: #7fd6a6;
   --color-emerald-800: #a2e3bf;
   --color-emerald-900: #c6eed7;
-  --color-teal-50: #0c1d1c;
-  --color-teal-100: #112826;
-  --color-teal-200: #1c4440;
+  --color-teal-50: #0a1918;
+  --color-teal-100: #0e2321;
+  --color-teal-200: #19423e;
   --color-teal-700: #7fd1c9;
   --color-teal-900: #c3ece8;
-  --color-rose-50: #2a0f12;
-  --color-rose-100: #36141a;
-  --color-rose-200: #59212b;
+  --color-rose-50: #22090d;
+  --color-rose-100: #2e0e14;
+  --color-rose-200: #561c27;
+  --color-rose-500: #ff6b7d;
   --color-rose-600: #ff7a8a;
   --color-rose-700: #ff9aa6;
   --color-rose-800: #ffbac2;
 
-  --grid-line: transparent;
-  --glow: rgb(201 164 106 / 0.16);
-  --glow-2: rgb(201 143 178 / 0.05);
+  --glow: rgb(177 217 151 / 0.2);
+  --glow-2: rgb(99 165 231 / 0.14);
+  --ambient-1: rgb(177 217 151 / 0.13);
+  --ambient-2: rgb(99 165 231 / 0.1);
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.45);
-  --shadow-lift: 0 10px 24px -10px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.03);
-  --shadow-pop: 0 24px 50px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-lift: 0 12px 28px -10px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-pop: 0 28px 56px -14px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   body {
     @apply bg-canvas text-body;
+    letter-spacing: -0.011em;
+    /* Ambient sage/electric light field, as on scalepods.co and Growth OS */
+    background-image:
+      radial-gradient(ellipse closest-side, var(--ambient-1), transparent 70%),
+      radial-gradient(ellipse closest-side, var(--ambient-2), transparent 70%);
+    background-size: 120vw 70vh, 70vw 60vh;
+    background-position: 10% -10%, 95% 105%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.022em;
   }
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--color-brand-100);
+    background: var(--color-brand-600);
+    color: var(--color-on-brand);
   }
   table {
     font-variant-numeric: tabular-nums;
@@ -247,10 +298,19 @@
 
 /* Small uppercase section label */
 @utility eyebrow {
-  @apply text-[11px] font-semibold tracking-[0.2em] text-brand-700 uppercase;
+  @apply text-[11px] font-semibold tracking-[0.16em] text-brand-700 uppercase;
 }
 
-/* Page-opener band with a quiet brass light (Overview pages only) */
+/* Editorial italic accent word (Instrument Serif), as in ScalePods headlines */
+@utility accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-brand-700);
+}
+
+/* Page-opener band with sage/electric light (Overview pages) */
 @utility aura-hero {
   position: relative;
   isolation: isolate;
@@ -262,10 +322,10 @@
     radial-gradient(45% 100% at 0% -20%, var(--glow-2), transparent 70%);
 }
 
-/* Graphite button with a brass sheen, used for the demo launcher in both themes */
+/* Navy panel with a sage glow, used for the demo launcher in both themes */
 @utility aura-cta {
-  background-color: #1f1e1c;
-  background-image: radial-gradient(90% 140% at 100% 130%, rgb(201 164 106 / 0.38), transparent 65%);
+  background-color: #0b1a08;
+  background-image: radial-gradient(90% 140% at 100% 130%, rgb(177 217 151 / 0.35), transparent 65%);
   border: 1px solid rgb(255 255 255 / 0.08);
 }
 
@@ -300,10 +360,10 @@
 }
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgb(168 130 74 / 0.45);
+    box-shadow: 0 0 0 0 rgb(177 217 151 / 0.5);
   }
   100% {
-    box-shadow: 0 0 0 10px rgb(168 130 74 / 0);
+    box-shadow: 0 0 0 10px rgb(177 217 151 / 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {

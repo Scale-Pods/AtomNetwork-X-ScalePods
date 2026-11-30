@@ -251,17 +251,19 @@ export function ConfirmDialog({
 // ─── Layout helpers ────────────────────────────────────────────────────────
 
 /**
- * Page opener. Titles follow Atom's website: Montserrat light with open tracking.
- * `hero` wraps it in the Aura grid-and-glow band (Overview pages only).
+ * Page opener in the ScalePods headline style: bold Inter, tight tracking, and an optional
+ * Instrument Serif italic accent word in sage. `hero` wraps it in the glow band (Overview pages).
  */
 export function PageHeader({
   title,
+  accent,
   subtitle,
   actions,
   eyebrow,
   hero,
 }: {
   title: string
+  accent?: string
   subtitle?: string
   actions?: ReactNode
   eyebrow?: ReactNode
@@ -276,7 +278,10 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow && <div className="mb-3">{eyebrow}</div>}
-        <h1 className={cx('font-display font-normal text-balance text-ink', hero ? 'text-[30px] sm:text-[40px]' : 'text-[26px] sm:text-[30px]')}>{title}</h1>
+        <h1 className={cx('font-bold tracking-[-0.025em] text-balance text-ink', hero ? 'text-[30px] leading-tight sm:text-[40px]' : 'text-[24px] sm:text-[28px]')}>
+          {title}
+          {accent && <span className={cx('accent-serif ml-2', hero ? 'text-[36px] sm:text-[48px]' : 'text-[28px] sm:text-[33px]')}>{accent}</span>}
+        </h1>
         {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -375,7 +380,7 @@ export function Stat({ label, value, icon: Icon, tone, hint, onClick }: { label:
     <button onClick={onClick} className="card group flex w-full items-start justify-between gap-3 p-5 text-left transition hover:-translate-y-0.5 hover:shadow-lift">
       <div>
         <p className="text-sm font-medium text-muted">{label}</p>
-        <p className="mt-2 font-display text-[34px] leading-none text-ink">{value}</p>
+        <p className="mt-2 text-[32px] leading-none font-bold tracking-[-0.03em] text-ink">{value}</p>
         {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       </div>
       <span className={cx('flex size-10 items-center justify-center rounded-xl', iconTone[tone])}>

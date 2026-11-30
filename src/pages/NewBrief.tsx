@@ -50,10 +50,12 @@ export function NewBrief() {
     setForm((f) => ({ ...f, [k]: v }))
   }
 
-  const grouped = useMemo(
-    () => state.clients.map((c) => ({ client: c, projects: projects.filter((p) => p.clientId === c.id) })).filter((g) => g.projects.length),
-    [state.clients, projects],
-  )
+  const clients = useMemo(() => state.clients.filter((c) => projects.some((p) => p.clientId === c.id)), [state.clients, projects])
+  const clientOf = (projectId: string) => state.projects.find((p) => p.id === projectId)?.clientId ?? clients[0]?.id ?? ''
+  const selectedClient = clientOf(form.projectId)
+  const clientProjects = projects.filter((p) => p.clientId === selectedClient)
+  // Picking a client resets the project to that client's first project.
+  const chooseClient = (id: string) => set('projectId', projects.find((p) => p.clientId === id)?.id ?? '')
 
   const submit = () => {
     const input = isClient ? { ...form, assigneeId: undefined, internalNotes: '', source: 'portal' as const } : form
@@ -142,16 +144,21 @@ export function NewBrief() {
         <section className="card p-5 sm:p-6">
           <h2 className="mb-4 text-sm font-semibold tracking-wide text-muted uppercase">Project details</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Client / project" required>
+            <Field label="Client" required hint={isClient ? 'Your organisation' : undefined}>
+              <select value={selectedClient} onChange={(e) => chooseClient(e.target.value)} disabled={isClient || clients.length < 2} className="field">
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Project" required>
               <select value={form.projectId} onChange={(e) => set('projectId', e.target.value)} className="field">
-                {grouped.map((g) => (
-                  <optgroup key={g.client.id} label={g.client.name}>
-                    {g.projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
+                {clientProjects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
                 ))}
               </select>
             </Field>

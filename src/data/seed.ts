@@ -7,10 +7,15 @@
 import type {
   Activity,
   ApprovalEvent,
+  AutomationRule,
+  Category,
   Comment,
   Feedback,
   FileRef,
   Notification,
+  Priority,
+  Status,
+  Subtask,
   Task,
   User,
   Version,
@@ -18,7 +23,7 @@ import type {
 } from '../domain/types'
 
 // Bump when seed data changes so every browser reloads the fresh demo workspace.
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 6
 
 export type Scenario = 'default' | 'lifecycle'
 
@@ -39,17 +44,20 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
   const ago = (hours: number) => new Date(now.getTime() - hours * 3600_000).toISOString()
 
   const users: User[] = [
-    { id: 'u_ishita', name: 'Ishita Hora', title: 'Atom Project Lead', org: 'atom', color: '#7a5c2e' },
-    { id: 'u_priya', name: 'Priya Nair', title: 'Project Manager', org: 'atom', color: '#4f6b5a' },
-    { id: 'u_aditi', name: 'Aditi Sharma', title: 'Creative Designer', org: 'atom', color: '#5b4a3c' },
-    { id: 'u_rohan', name: 'Rohan Mehta', title: 'Video Designer', org: 'atom', color: '#a3360a' },
+    { id: 'u_ishita', name: 'Ishita Hora', title: 'Atom Project Lead', org: 'atom', color: '#3d6a24' },
+    { id: 'u_priya', name: 'Priya Nair', title: 'Project Manager', org: 'atom', color: '#0f766e' },
+    { id: 'u_aditi', name: 'Aditi Sharma', title: 'Creative Designer', org: 'atom', color: '#6142a6' },
+    { id: 'u_rohan', name: 'Rohan Mehta', title: 'Video Designer', org: 'atom', color: '#b0532f' },
+    { id: 'u_kanan', name: 'Kanan Verma', title: 'Graphic Designer', org: 'atom', color: '#9a7020' },
+    { id: 'u_pooja', name: 'Pooja Iyer', title: 'Copywriter', org: 'atom', color: '#be123c' },
+    { id: 'u_sameer', name: 'Sameer Khan', title: 'Motion Designer', org: 'atom', color: '#475569' },
     {
       id: 'u_client',
       name: 'Ananya Desai',
       title: 'Marketing Manager · Client Reviewer',
       org: 'client',
       clientId: 'c_meridian',
-      color: '#7a3e63',
+      color: '#2a6fb5',
     },
     {
       id: 'u_nw',
@@ -60,6 +68,14 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
       color: '#c2410c',
     },
   ]
+
+  /** Subtask tree: [title, assignee, due in days, done, children]. */
+  type SubSpec = [string, string?, number?, boolean?, SubSpec[]?]
+  const subs = (specs: SubSpec[], parentId?: string): Subtask[] =>
+    specs.flatMap(([title, assigneeId, due, done = false, children]) => {
+      const s: Subtask = { id: id('sub'), title, assigneeId, dueAt: due === undefined ? undefined : at(due, 18), done, doneAt: done ? at(Math.min(due ?? -1, -1), 16) : undefined, parentId }
+      return [s, ...(children ? subs(children, s.id) : [])]
+    })
 
   const files: FileRef[] = []
   const feedback: Feedback[] = []
@@ -116,7 +132,9 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     createdAt: t.receivedAt ?? at(-3),
     updatedAt: at(-1),
     lastSeen: {},
+    subtasks: [],
     ...t,
+    startAt: t.startAt ?? t.receivedAt ?? at(-3),
   })
 
   // ── 1. Homepage Promotional Banner: the hero task for the walkthrough ──────────
@@ -168,6 +186,7 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     apv(T, 1, 'sent_to_client', 'u_ishita', at(-4, 17))
     cmt(T, 'u_ishita', at(-4, 17), 'Hi Ananya, the first rendition of the homepage banner is up for review.')
     const f1 = fb(T, 1, 'Reduce the headline size. It is competing with the app visual.', at(-3, 12), 'addressed', 2)
+    feedback[feedback.length - 1].fileIds = [file(T, 'headline-markup.png', 'feedback_markup', 'attachment', 'u_client', at(-3, 12), undefined, 182_000)]
     const f2 = fb(T, 1, 'Move the CTA below the copy so it reads as the next step.', at(-3, 12), 'addressed', 2)
     apv(T, 1, 'changes_requested', 'u_client', at(-3, 12), 'Reduce headline size · Change CTA placement')
     act(T, 'u_client', at(-3, 12), 'Client feedback received on Version 1 (2 points)')
@@ -402,7 +421,133 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     })
   }
 
-  const tasks = [banner(), onboarding(), video(), perf(), feature(), notif(), landing(), inapp(), carousel(), concepts(), northwind()]
+  // ── More live work across the team (fills the list, timeline and workload views) ─
+  type Spec = {
+    id: string; code: string; projectId: string; title: string; category: Category; status: Status; assigneeId?: string
+    priority: Priority; start: number; due: number; campaign: string; description: string; asset?: string; sentHoursAgo?: number; heldFrom?: Status
+  }
+  const extra = (s: Spec): Task => {
+    const T = s.id
+    const received = at(s.start - 1, 10)
+    act(T, 'u_ishita', received, 'Brief received (logged from email)')
+    if (s.assigneeId) act(T, 'u_ishita', at(s.start - 1, 10, 30), `Task assigned to ${users.find((u) => u.id === s.assigneeId)!.name}`)
+    if (['in_progress', 'on_hold'].includes(s.status)) act(T, s.assigneeId!, at(s.start, 11), 'Moved to In Progress')
+    if (s.status === 'on_hold') act(T, 'u_priya', at(-1, 12), 'Put on hold')
+    const versions: Version[] = []
+    if (s.asset && s.sentHoursAgo !== undefined) {
+      const f = file(T, `${s.code.toLowerCase()}-v1.png`, s.asset, 'creative', s.assigneeId!, ago(s.sentHoursAgo + 3), 1)
+      act(T, s.assigneeId!, ago(s.sentHoursAgo + 3), 'Version 1 uploaded (first rendition)', 'atom')
+      act(T, 'u_ishita', ago(s.sentHoursAgo), 'Version 1 sent for client review')
+      apv(T, 1, 'sent_to_client', 'u_ishita', ago(s.sentHoursAgo))
+      notifications.push({ id: id('ntf'), audience: 'client', taskId: T, message: `${s.title}: Version 1 is ready for your review`, at: ago(s.sentHoursAgo), read: false })
+      versions.push(version({ number: 1, fileIds: [f], note: 'First rendition.', uploadedBy: s.assigneeId!, uploadedAt: ago(s.sentHoursAgo + 3), status: 'client_review', sentToClientAt: ago(s.sentHoursAgo), sentToClientBy: 'u_ishita' }))
+    }
+    return base({
+      id: T, code: s.code, projectId: s.projectId, campaign: s.campaign, title: s.title, category: s.category, status: s.status, heldFrom: s.heldFrom,
+      approvalStatus: versions.length ? 'awaiting_client_review' : 'awaiting_submission', assigneeId: s.assigneeId, priority: s.priority,
+      receivedAt: received, startAt: at(s.start, 10), dueAt: at(s.due, 18), updatedAt: versions.length ? ago(s.sentHoursAgo!) : at(Math.min(s.start, 0), 12),
+      description: s.description, versions,
+    })
+  }
+  const more: Spec[] = [
+    { id: 't_appstore', code: 'MFS-111', projectId: 'p_app', title: 'App Store Screenshots — App 4.0', category: 'App Assets', status: 'client_review', assigneeId: 'u_kanan', priority: 'high', start: -6, due: 1, campaign: 'App 4.0 release', description: 'Four App Store and Play Store screenshots for the App 4.0 listing.', asset: 'appstore_v1', sentHoursAgo: 20 },
+    { id: 't_cardads', code: 'MFS-112', projectId: 'p_acq', title: 'Credit Card Launch — Meta Carousel Ads', category: 'Performance Marketing Assets', status: 'client_review', assigneeId: 'u_aditi', priority: 'urgent', start: -5, due: 2, campaign: 'Meridian Platinum card', description: 'Three-card Meta carousel for the Platinum credit card launch.', asset: 'card_carousel_v1', sentHoursAgo: 28 },
+    { id: 't_email', code: 'MFS-113', projectId: 'p_brand', title: 'Festive Cashback Email Header', category: 'Banners', status: 'client_review', assigneeId: 'u_kanan', priority: 'medium', start: -3, due: 3, campaign: 'Festive cashback', description: 'Email header for the festive cashback newsletter.', asset: 'email_header_v1', sentHoursAgo: 6 },
+    { id: 't_story', code: 'MFS-114', projectId: 'p_brand', title: 'Autosave Instagram Story Set', category: 'Social Media Creatives', status: 'client_review', assigneeId: 'u_sameer', priority: 'medium', start: -4, due: 4, campaign: 'Autosave launch: Campaign A', description: 'Three-frame Instagram story explaining round-ups.', asset: 'story_v1', sentHoursAgo: 30 },
+    { id: 't_referral', code: 'MFS-115', projectId: 'p_acq', title: 'Referral Programme Static Ads', category: 'Performance Marketing Assets', status: 'in_progress', assigneeId: 'u_kanan', priority: 'medium', start: -2, due: 6, campaign: 'Refer & earn', description: 'Four static ads for the refer-a-friend programme (Meta + Google Display).' },
+    { id: 't_goalsvideo', code: 'MFS-116', projectId: 'p_app', title: 'Goals Feature Explainer Video', category: 'In-app Videos', status: 'in_progress', assigneeId: 'u_sameer', priority: 'high', start: -4, due: 9, campaign: 'Goals feature launch', description: '30-second explainer for the Goals feature, for YouTube and the app.' },
+    { id: 't_faq', code: 'MFS-117', projectId: 'p_brand', title: 'Website FAQ Illustrations', category: 'Other', status: 'assigned', assigneeId: 'u_kanan', priority: 'low', start: 1, due: 12, campaign: 'Website refresh', description: 'Six spot illustrations for the help-centre FAQ pages.' },
+    { id: 't_searchcopy', code: 'MFS-118', projectId: 'p_acq', title: 'Q4 Search Ad Copy Variants', category: 'Performance Marketing Assets', status: 'in_progress', assigneeId: 'u_pooja', priority: 'high', start: -3, due: 0, campaign: 'Q4 acquisition: Meta & Google', description: 'Twelve responsive search ad headline and description variants.' },
+    { id: 't_investor', code: 'MFS-119', projectId: 'p_brand', title: 'Investor Day Social Cards', category: 'Social Media Creatives', status: 'brief_received', priority: 'high', start: 0, due: 4, campaign: 'Investor Day 2026', description: 'Five LinkedIn cards with headline numbers from the Investor Day deck.' },
+    { id: 't_salary', code: 'MFS-120', projectId: 'p_app', title: 'Salary Day Push Banner', category: 'App Assets', status: 'in_progress', assigneeId: 'u_rohan', priority: 'high', start: -6, due: -2, campaign: 'Monthly savings nudge', description: 'In-app banner nudging users to move salary into savings on payday.' },
+    { id: 't_statement', code: 'MFS-121', projectId: 'p_app', title: 'Monthly Statement Redesign Mockups', category: 'App Assets', status: 'on_hold', heldFrom: 'in_progress', assigneeId: 'u_aditi', priority: 'low', start: -5, due: 15, campaign: 'Statements 2.0', description: 'Mockups for the redesigned monthly statement. Paused until product signs off the data fields.' },
+  ]
+
+  // ── Delivery history (last ~15 days): powers performance and on-time stats ──────
+  const history = (code: string, projectId: string, title: string, category: Category, assigneeId: string, asset: string, start: number, due: number, delivered: number, rounds = 0): Task => {
+    const T = `t_h_${code.toLowerCase()}`
+    act(T, 'u_ishita', at(start - 1, 10), 'Brief received (logged from email)')
+    act(T, 'u_ishita', at(start - 1, 10, 20), `Task assigned to ${users.find((u) => u.id === assigneeId)!.name}`)
+    const f = file(T, `${code.toLowerCase()}-final.png`, asset, 'final', assigneeId, at(delivered - 2, 12), 1 + rounds)
+    apv(T, 1 + rounds, 'sent_to_client', 'u_priya', at(delivered - 2, 15))
+    for (let r = 0; r < rounds; r++) apv(T, 1 + r, 'changes_requested', 'u_client', at(delivered - 3, 11), 'Minor copy changes')
+    apv(T, 1 + rounds, 'approved', 'u_client', at(delivered - 1, 11))
+    apv(T, 1 + rounds, 'delivered', 'u_priya', at(delivered, 12))
+    act(T, 'u_client', at(delivered - 1, 11), `Client approved Version ${1 + rounds}`)
+    act(T, 'u_priya', at(delivered, 12), `Final delivery completed: Version ${1 + rounds} files released`)
+    return base({
+      id: T, code, projectId, title, category, status: 'delivered', approvalStatus: 'approved', assigneeId, priority: 'medium',
+      receivedAt: at(start - 1, 10), startAt: at(start, 10), dueAt: at(due, 18), updatedAt: at(delivered, 12),
+      approvedBy: 'u_client', approvedAt: at(delivered - 1, 11), deliveredBy: 'u_priya', deliveredAt: at(delivered, 12),
+      description: `${title} — delivered.`, campaign: 'Festive season',
+      versions: [version({ number: 1 + rounds, fileIds: [f], note: 'Final artwork.', uploadedBy: assigneeId, uploadedAt: at(delivered - 2, 12), status: 'approved', sentToClientAt: at(delivered - 2, 15), sentToClientBy: 'u_priya' })],
+    })
+  }
+
+  const tasks = [
+    banner(), onboarding(), video(), perf(), feature(), notif(), landing(), inapp(), carousel(), concepts(), northwind(),
+    ...more.map(extra),
+    history('MFS-090', 'p_brand', 'Diwali Teaser Reel', 'Social Videos', 'u_rohan', 'h_reel', -20, -12, -13),
+    history('MFS-091', 'p_app', 'Credit Score Checker Banner', 'Banners', 'u_aditi', 'h_score', -16, -9, -8, 1),
+    history('MFS-092', 'p_brand', 'Mutual Funds Explainer Carousel', 'Social Media Creatives', 'u_kanan', 'h_funds', -12, -5, -6),
+    history('MFS-093', 'p_acq', 'Card Activation Email', 'Other', 'u_pooja', 'h_activation', -15, -11, -11),
+    history('MFS-094', 'p_acq', 'Festive Offer Landing Hero', 'Performance Marketing Assets', 'u_aditi', 'h_festive', -22, -15, -13, 1),
+    history('MFS-095', 'p_app', 'App Rating Prompt Visual', 'App Assets', 'u_sameer', 'h_rating', -9, -3, -4),
+  ]
+
+  // ── Subtasks, planned start and effort (Atom-only working detail) ───────────────
+  const plan: Record<string, { start?: number; est: number; logged: number; subs: SubSpec[] }> = {
+    t_banner: { start: -6, est: 14, logged: 11.5, subs: [
+      ['Copy & messaging', 'u_pooja', -5, true, [['Headline options', 'u_pooja', -5, true], ['Compliance line check', 'u_priya', -5, true]]],
+      ['Design V1', 'u_aditi', -4, true, [['Layout & phone mock', 'u_aditi', -4, true], ['Web 1200×628 export', 'u_aditi', -4, true]]],
+      ['Apply client feedback (V1)', 'u_aditi', -1, true, [['Reduce headline size', 'u_aditi', -1, true], ['Move CTA below copy', 'u_aditi', -1, true]]],
+      ['Social 1080×1080 crop', 'u_kanan', 3, false],
+    ] },
+    t_onboard: { start: -2, est: 16, logged: 6, subs: [
+      ['Wireframes for 3 screens', 'u_aditi', -1, true],
+      ['Illustrations', 'u_aditi', 2, false, [['Welcome illustration', 'u_aditi', 1, true], ['Account linking illustration', 'u_aditi', 2, false], ['Goal illustration', 'u_kanan', 3, false]]],
+      ['Onboarding copy (≤12 words/screen)', 'u_pooja', 2, false],
+      ['Export 1080×2340', 'u_aditi', 5, false],
+    ] },
+    t_video: { start: -7, est: 20, logged: 14, subs: [
+      ['Script & voice-over', 'u_pooja', -6, true],
+      ['Storyboard', 'u_rohan', -5, true],
+      ['Rough cut V1', 'u_rohan', -3, true],
+      ['Apply client feedback (V1)', 'u_rohan', 1, false, [['Logo in first 3 seconds', 'u_rohan', 1, false], ['Burnt-in subtitles', 'u_sameer', 1, false]]],
+    ] },
+    t_perf: { start: -9, est: 8, logged: 8.5, subs: [['Static 1080×1080', 'u_aditi', -7, true], ['1200×628 crop', 'u_aditi', -7, true], ['Add T&Cs + brand CTA (V2)', 'u_aditi', -3, true], ['Package final files', 'u_priya', 0, false]] },
+    t_feature: { start: -13, est: 6, logged: 5, subs: [['Web banner', 'u_aditi', -11, true], ['Social crop', 'u_aditi', -10, true]] },
+    t_notif: { est: 4, logged: 0, subs: [] },
+    t_landing: { start: -3, est: 12, logged: 9, subs: [['Hero visual', 'u_aditi', -1, true], ['Three feature tiles', 'u_kanan', 0, true], ['Mobile crop', 'u_aditi', 2, false], ['Internal review', 'u_ishita', 1, false]] },
+    t_inapp: { start: 1, est: 18, logged: 0, subs: [['Storyboard sign-off', 'u_rohan', 2, false], ['Animation', 'u_sameer', 6, false], ['Captions & export', 'u_rohan', 7, false]] },
+    t_carousel: { start: -6, est: 10, logged: 7, subs: [['Slide 1 hook', 'u_aditi', -3, true], ['Slides 2–4', 'u_aditi', -2, false], ['Slide 5 CTA + T&Cs', 'u_aditi', -1, false], ['Offer terms from client', 'u_priya', -2, false]] },
+    t_concepts: { start: -1, est: 12, logged: 3, subs: [['Route A moodboard', 'u_aditi', 3, false], ['Route B moodboard', 'u_kanan', 5, false], ['Route C moodboard', 'u_aditi', 8, false]] },
+    t_northwind: { start: -2, est: 5, logged: 4, subs: [['Square post', 'u_aditi', -1, true]] },
+    t_appstore: { est: 12, logged: 10, subs: [['Screen captures', 'u_kanan', -4, true], ['Headlines', 'u_pooja', -4, true], ['Layouts ×4', 'u_kanan', -2, true], ['Play Store variants', 'u_kanan', 2, false]] },
+    t_cardads: { est: 10, logged: 9, subs: [['Card renders', 'u_aditi', -3, true], ['Carousel copy', 'u_pooja', -3, true], ['Three cards', 'u_aditi', -2, true]] },
+    t_email: { est: 5, logged: 4, subs: [['Header copy', 'u_pooja', -2, true], ['Header design', 'u_kanan', -1, true]] },
+    t_story: { est: 8, logged: 7, subs: [['Frame animation', 'u_sameer', -2, true], ['Sound design', 'u_sameer', -1, true]] },
+    t_referral: { est: 8, logged: 2, subs: [['Concepts', 'u_kanan', 1, true], ['Four statics', 'u_kanan', 4, false], ['Ad copy', 'u_pooja', 3, false]] },
+    t_goalsvideo: { est: 24, logged: 8, subs: [['Script', 'u_pooja', -2, true], ['Style frames', 'u_sameer', 2, false], ['Animation', 'u_sameer', 7, false], ['Voice-over', 'u_rohan', 8, false]] },
+    t_faq: { est: 9, logged: 0, subs: [['Six spot illustrations', 'u_kanan', 10, false]] },
+    t_searchcopy: { est: 6, logged: 4, subs: [['Headlines ×12', 'u_pooja', -1, true], ['Descriptions ×6', 'u_pooja', 0, false], ['Policy check', 'u_priya', 0, false]] },
+    t_investor: { est: 7, logged: 0, subs: [] },
+    t_salary: { est: 6, logged: 5, subs: [['Banner design', 'u_rohan', -3, true], ['Copy', 'u_pooja', -3, true], ['Animate', 'u_rohan', -2, false]] },
+    t_statement: { est: 14, logged: 3, subs: [['Data fields list', 'u_priya', -2, false], ['Mockups', 'u_aditi', 10, false]] },
+  }
+  for (const t of tasks) {
+    const p = plan[t.id]
+    if (p) {
+      if (p.start !== undefined) t.startAt = at(p.start, 10)
+      t.estimateHours = p.est
+      t.loggedHours = p.logged
+      t.subtasks = subs(p.subs)
+    } else if (t.status === 'delivered') {
+      t.estimateHours = 8
+      t.loggedHours = 7.5
+      t.subtasks = subs([['Design', t.assigneeId, -10, true], ['Client revisions', t.assigneeId, -9, true], ['Final export', t.assigneeId, -8, true]])
+    }
+  }
 
   return {
     schema: SCHEMA_VERSION,
@@ -414,9 +559,21 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
       { id: 'c_northwind', name: 'Northwind Retail', shortCode: 'NWR', industry: 'Retail', fictional: true },
     ],
     projects: [
-      { id: 'p_app', clientId: 'c_meridian', name: 'Mobile App Campaign', description: 'App store, in-app and onboarding creative for the Meridian app.', sharedWithClient: true },
-      { id: 'p_acq', clientId: 'c_meridian', name: 'Digital Acquisition Campaign', description: 'Performance assets for Meta and Google, plus landing pages.', sharedWithClient: true },
-      { id: 'p_brand', clientId: 'c_meridian', name: 'Brand Communication Campaign', description: 'Social, video and brand banners.', sharedWithClient: true },
+      {
+        id: 'p_app', clientId: 'c_meridian', name: 'Mobile App Campaign', description: 'App store, in-app and onboarding creative for the Meridian app.', sharedWithClient: true, ownerId: 'u_ishita',
+        brief: 'Support the App 4.0 release and the Autosave and Goals launches with every in-app, store and onboarding asset. One visual language across the app, store listing and web banners, and every CTA carries the compliance line.',
+        goals: ['Lift Autosave sign-ups in the first two weeks of launch', 'Refresh the App Store and Play Store listing for App 4.0', 'Onboarding screens live with the 4.0 release'],
+      },
+      {
+        id: 'p_acq', clientId: 'c_meridian', name: 'Digital Acquisition Campaign', description: 'Performance assets for Meta and Google, plus landing pages.', sharedWithClient: true, ownerId: 'u_priya',
+        brief: 'Q4 acquisition across Meta, Google Search and Display: static and carousel ads, search copy and the landing page they point to. Messaging must match from ad to landing page.',
+        goals: ['Launch the Platinum card carousel before the festive window', 'Twelve search ad variants ready for testing', 'Landing page hero signed off by compliance'],
+      },
+      {
+        id: 'p_brand', clientId: 'c_meridian', name: 'Brand Communication Campaign', description: 'Social, video and brand banners.', sharedWithClient: true, ownerId: 'u_ishita',
+        brief: 'Always-on brand storytelling: “Money on autopilot” video, festive cashback social, Investor Day cards and email headers.',
+        goals: ['Reel and Short live for the brand push', 'Festive cashback creative across social and email', 'Investor Day cards ready 2 days before the event'],
+      },
       { id: 'p_concepts', clientId: 'c_meridian', name: 'Concept Exploration (internal)', description: 'Early routes developed before anything is shared with the client.', sharedWithClient: false },
       { id: 'p_nw', clientId: 'c_northwind', name: 'Winter Campaign', description: 'Seasonal social creative.', sharedWithClient: true },
     ],
@@ -428,7 +585,20 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     activity: activity.sort((a, b) => b.at.localeCompare(a.at)),
     notifications: notifications.sort((a, b) => b.at.localeCompare(a.at)),
     drafts: [],
+    rules: defaultRules(at),
   }
+}
+
+/** Workspace automations. `live` rules really run in the prototype; the rest need an integration. */
+function defaultRules(at: (d: number, h?: number) => string): AutomationRule[] {
+  return [
+    { id: 'r_feedback_subtask', name: 'Turn client feedback into a to-do', trigger: 'changes_requested', action: 'Add an “Apply client feedback” subtask for the designer, one checklist item per point, due in 2 days', enabled: true, live: true, runs: 6, lastRunAt: at(-1, 11) },
+    { id: 'r_approved_close', name: 'Close the checklist on approval', trigger: 'client_approved', action: 'Tick off every open subtask and notify the project lead to deliver', enabled: true, live: true, runs: 9, lastRunAt: at(-2, 11) },
+    { id: 'r_auto_deliver', name: 'Deliver automatically after approval', trigger: 'client_approved', action: 'Release the approved version as final files without waiting for Atom', enabled: false, live: true, runs: 0 },
+    { id: 'r_version_review', name: 'Route new versions to review', trigger: 'version_uploaded', action: 'Notify the project lead that a version is waiting for internal review', enabled: true, live: true, runs: 14, lastRunAt: at(0, 9) },
+    { id: 'r_subtasks_done', name: 'Ready-for-review nudge', trigger: 'subtasks_done', action: 'When every subtask is ticked, remind the owner to upload the version', enabled: true, live: true, runs: 4, lastRunAt: at(-1, 17) },
+    { id: 'r_overdue_email', name: 'Overdue reminder email', trigger: 'overdue', action: 'Email the owner and project lead when a creative passes its due date', enabled: true, live: false, runs: 0 },
+  ]
 }
 
 const BANNER_BRIEF = `Meridian is launching Autosave, a feature that rounds up every card spend and moves the difference into savings. We need the homepage promotional banner for the app and website to drive sign-ups in the first two weeks of launch.

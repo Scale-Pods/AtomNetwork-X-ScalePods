@@ -177,7 +177,9 @@ export function visibleFiles(state: WorkspaceState, task: Task, role: Role): Fil
   const files = state.files.filter((f) => f.taskId === task.id)
   if (role === 'atom') return files
   const released = new Set(clientVisibleVersions(task).map((v) => v.number))
-  return files.filter((f) => f.kind !== 'creative' || (f.versionNumber !== undefined && released.has(f.versionNumber)))
+  // Files attached to internal notes stay internal, like the note itself.
+  const internal = new Set(state.comments.filter((c) => c.taskId === task.id && c.internal).flatMap((c) => c.fileIds ?? []))
+  return files.filter((f) => !internal.has(f.id) && (f.kind !== 'creative' || (f.versionNumber !== undefined && released.has(f.versionNumber))))
 }
 
 // ─── Transition rules ──────────────────────────────────────────────────────

@@ -1,16 +1,114 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CircleCheck, Eye, PackageCheck, RefreshCw, Send, Stamp } from 'lucide-react'
-import type { Task } from '../domain/types'
+import { ArrowRight, ChevronLeft, ChevronRight, CircleCheck, Eye, PackageCheck, RefreshCw, Send, Stamp } from 'lucide-react'
+import type { FileRef, Task } from '../domain/types'
 import { latestVersion } from '../domain/workflow'
 import { useStore } from '../state/store'
-import { fmtDateTime, fmtRelative } from '../lib/format'
+import { cx, fmtDateTime, fmtRelative } from '../lib/format'
 import { Badge, Button, EmptyState, PageHeader, SectionTitle, UserChip } from '../components/ui/kit'
 import { DueLabel, useProjectName } from '../components/task/bits'
-import { FilePreview } from '../components/ui/files'
+import { FilePreview, FilePreviewModal } from '../components/ui/files'
 import { ApproveDialog, DeliverDialog, RequestChangesModal, SendToClientDialog } from '../components/task/modals'
 
 type Pending = { kind: 'approve' | 'request' | 'deliver' | 'send'; task: Task } | null
+
+/** Client review queue: step through every creative awaiting a decision without leaving the page. */
+function ReviewQueue({ list, onDecide }: { list: Task[]; onDecide: (p: Pending) => void }) {
+  const { state, role } = useStore()
+  const project = useProjectName()
+  const [sel, setSel] = useState(0)
+  const [preview, setPreview] = useState<FileRef | null>(null)
+  const i = Math.min(sel, list.length - 1)
+  const t = list[i]
+  if (!t) return null
+  const v = latestVersion(t)!
+  const file = state.files.find((f) => f.id === v.fileIds[0])
+  const fixed = state.feedback.filter((f) => v.addressesFeedbackIds.includes(f.id))
+  return (
+    <section className="card mb-6 overflow-hidden">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Eye className="size-4 text-violet-600" /> Review queue
+          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">{list.length} waiting</span>
+        </p>
+        <span className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" icon={ChevronLeft} disabled={i === 0} onClick={() => setSel(i - 1)} aria-label="Previous creative" />
+          <span className="text-xs font-medium text-muted tabular-nums">
+            {i + 1} of {list.length}
+          </span>
+          <Button size="sm" variant="ghost" icon={ChevronRight} disabled={i === list.length - 1} onClick={() => setSel(i + 1)} aria-label="Next creative" />
+        </span>
+      </header>
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <ul className="scroll-thin max-h-[520px] overflow-y-auto border-b border-line lg:border-r lg:border-b-0">
+          {list.map((x, n) => (
+            <li key={x.id}>
+              <button onClick={() => setSel(n)} className={cx('flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0', n === i ? 'bg-lav-50' : 'hover:bg-soft/60')}>
+                <FilePreview file={state.files.find((f) => f.id === latestVersion(x)?.fileIds[0])} className="h-11 w-16 shrink-0 rounded-md border border-line" />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-semibold text-subtle">
+                    {x.code} · V{latestVersion(x)?.number}
+                  </span>
+                  <span className={cx('block truncate text-sm', n === i ? 'font-semibold text-ink' : 'font-medium text-body')}>{x.title}</span>
+                  <span className="block text-[11px] text-muted">sent {fmtRelative(latestVersion(x)?.sentToClientAt)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="min-w-0 p-5">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+            <button onClick={() => setPreview(file ?? null)} className="self-start overflow-hidden rounded-xl border border-line bg-soft" aria-label="Open full preview">
+              <FilePreview file={file} className="max-h-[400px] w-full" />
+            </button>
+            <div className="min-w-0 space-y-4">
+              <div>
+                <p className="text-[11px] font-semibold text-subtle">
+                  {t.code} · {project(t.projectId)}
+                </p>
+                <Link to={`/tasks/${t.id}`} className="mt-0.5 block text-lg leading-snug font-bold text-ink hover:text-brand-700">
+                  {t.title}
+                </Link>
+                <p className="mt-1 text-xs text-muted">
+                  Version {v.number} · sent {fmtDateTime(v.sentToClientAt)}
+                </p>
+                <DueLabel task={t} className="mt-1" />
+              </div>
+              {v.note && <p className="rounded-lg bg-soft/70 px-3 py-2 text-sm text-body">{v.note}</p>}
+              {fixed.length > 0 && (
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-emerald-700">What changed since your last review</p>
+                  <ul className="space-y-1">
+                    {fixed.map((f) => (
+                      <li key={f.id} className="flex gap-1.5 text-sm text-body">
+                        <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {f.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <details className="text-sm">
+                <summary className="cursor-pointer text-xs font-semibold text-muted">Original brief</summary>
+                <p className="mt-1.5 line-clamp-6 whitespace-pre-line text-body">{t.description}</p>
+              </details>
+              {role === 'client' && (
+                <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+                  <Button variant="success" icon={CircleCheck} onClick={() => onDecide({ kind: 'approve', task: t })}>
+                    Approve
+                  </Button>
+                  <Button icon={RefreshCw} onClick={() => onDecide({ kind: 'request', task: t })}>
+                    Request changes
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      <FilePreviewModal file={preview} onClose={() => setPreview(null)} />
+    </section>
+  )
+}
 
 export function Approvals() {
   const { tasks, state, role, user } = useStore()
@@ -27,7 +125,7 @@ export function Approvals() {
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-ink hover:text-brand-700">{t.title}</span>
           <span className="block truncate text-xs text-muted">
-            {project(t.projectId)} · Version {latestVersion(t)?.number ?? '—'}
+            <span className="font-semibold text-subtle">{t.code}</span> · {project(t.projectId)} · Version {latestVersion(t)?.number ?? '—'}
             {note && ` · ${note}`}
           </span>
           <DueLabel task={t} className="mt-1" />
@@ -55,9 +153,11 @@ export function Approvals() {
   return (
     <>
       <PageHeader
-        title={role === 'client' ? 'Approvals' : 'Approvals'}
-        subtitle={role === 'client' ? 'Creatives waiting for your decision, and everything you have approved.' : 'Every approval gate in one place: internal sign-off, client decisions and final delivery.'}
+        title="Approvals"
+        accent={role === 'client' ? 'for you' : 'hub'}
+        subtitle={role === 'client' ? 'Creatives waiting for your decision, and everything you have approved. Step through the queue and decide on each one.' : 'Every approval gate in one place: internal sign-off, client decisions and final delivery.'}
       />
+      {role === 'client' && <ReviewQueue list={tasks.filter((t) => t.status === 'client_review').sort((a, b) => a.dueAt.localeCompare(b.dueAt))} onDecide={setPending} />}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {role === 'client' ? (
           <>

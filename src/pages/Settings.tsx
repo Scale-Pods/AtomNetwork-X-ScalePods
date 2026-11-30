@@ -44,7 +44,7 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle={role === 'atom' ? 'Workspace members, permissions, deployment requirements and demo controls.' : 'How access to this workspace is controlled.'} />
+      <PageHeader title="Workspace" accent="settings" subtitle={role === 'atom' ? 'Workspace members, permissions, deployment requirements and demo controls.' : 'How access to this workspace is controlled.'} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">
           {sections.map((s) => (
@@ -75,6 +75,11 @@ const PERMS: [string, boolean, boolean][] = [
   ['Approve internally & submit for client review', true, false],
   ['See internal notes and internal drafts', true, false],
   ['Comment on a creative', true, true],
+  ['Attach files and paste screenshots in the conversation', true, true],
+  ['Create subtasks, set owners and log time', true, false],
+  ['See team workload and performance', true, false],
+  ['Manage workflow automations', true, false],
+  ['Ask AI (answers limited to what the role can see)', true, true],
   ['Request changes on a submitted creative', false, true],
   ['Approve a creative', false, true],
   ['Mark a creative as delivered', true, false],

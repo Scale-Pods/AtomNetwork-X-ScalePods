@@ -9,20 +9,23 @@ import { fileTypeLabel } from '../services/fileStore'
 import { Badge, EmptyState, PageHeader, StatusBadge } from '../components/ui/kit'
 import { FilePreview, FilePreviewModal, useDownload } from '../components/ui/files'
 
-type Kind = 'all' | 'reference' | 'submitted' | 'revised' | 'final'
+type Kind = 'all' | 'reference' | 'shared' | 'submitted' | 'revised' | 'final'
 const KINDS: { id: Kind; label: string }[] = [
   { id: 'all', label: 'All files' },
   { id: 'reference', label: 'Original references' },
+  { id: 'shared', label: 'Shared in conversation' },
   { id: 'submitted', label: 'Submitted creatives' },
   { id: 'revised', label: 'Revised assets' },
   { id: 'final', label: 'Approved finals' },
 ]
 
 const kindOf = (f: FileRef): Exclude<Kind, 'all'> =>
-  f.kind === 'reference' ? 'reference' : f.kind === 'final' ? 'final' : (f.versionNumber ?? 1) > 1 ? 'revised' : 'submitted'
+  f.kind === 'reference' ? 'reference' : f.kind === 'attachment' ? 'shared' : f.kind === 'final' ? 'final' : (f.versionNumber ?? 1) > 1 ? 'revised' : 'submitted'
 
-export function Files() {
-  const { state, role, clientId, clientScope, tasks, user } = useStore()
+export function Files({ projectId, embedded }: { projectId?: string; embedded?: boolean } = {}) {
+  const store = useStore()
+  const { state, role, clientId, clientScope, user } = store
+  const tasks = projectId ? store.tasks.filter((t) => t.projectId === projectId) : store.tasks
   const [kind, setKind] = useState<Kind>(role === 'client' ? 'all' : 'all')
   const [q, setQ] = useState('')
   const [preview, setPreview] = useState<FileRef | null>(null)
@@ -53,20 +56,24 @@ export function Files() {
   const badge = (f: FileRef) => {
     const k = kindOf(f)
     if (k === 'reference') return <Badge tone="gray">Reference</Badge>
+    if (k === 'shared') return <Badge tone="amber">Shared</Badge>
     if (k === 'final') return <Badge tone="teal">Final · V{f.versionNumber}</Badge>
     return <Badge tone={k === 'revised' ? 'violet' : 'indigo'}>Version {f.versionNumber}</Badge>
   }
 
   return (
     <>
-      <PageHeader
-        title="Files"
-        subtitle={
-          role === 'client'
-            ? 'Your references, the creatives shared with you and every approved final, all downloadable here. No transfer links needed.'
-            : 'Creative deliverables organised by client, project, assignment and version.'
-        }
-      />
+      {!embedded && (
+        <PageHeader
+          title="Files"
+          accent="& deliverables"
+          subtitle={
+            role === 'client'
+              ? 'Your references, the creatives shared with you, files from the conversation and every approved final, all downloadable here. No transfer links needed.'
+              : 'Creative deliverables organised by client, project, assignment and version, plus everything shared in conversations.'
+          }
+        />
+      )}
       <div className="card mb-5 flex flex-wrap items-center gap-2 p-3">
         <div className="flex flex-wrap gap-1.5">
           {KINDS.map((k) => (

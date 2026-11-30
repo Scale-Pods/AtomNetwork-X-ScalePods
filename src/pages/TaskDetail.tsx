@@ -10,6 +10,7 @@ import {
   EyeOff,
   FileStack,
   FolderOpen,
+  GitBranch,
   ListChecks,
   MessageSquare,
   PackageCheck,
@@ -34,6 +35,7 @@ import {
   visibleTasks,
 } from '../domain/workflow'
 import { assignTask, moveTask } from '../domain/actions'
+import { progress } from '../domain/query'
 import { useStore } from '../state/store'
 import { cx, fmtDate, fmtDateTime, fmtRelative } from '../lib/format'
 import { Avatar, Badge, Button, EmptyState, PriorityBadge, StatusBadge, Tabs } from '../components/ui/kit'
@@ -45,6 +47,7 @@ import {
   ConversationPanel,
   FeedbackPanel,
   FilesPanel,
+  SubtasksPanel,
   VersionsPanel,
   useUnread,
 } from '../components/task/panels'
@@ -65,7 +68,9 @@ export function TaskDetail() {
 
   // Guided-demo signals open the relevant dialog on this page.
   useEffect(() => {
-    if (!signal || !task) return
+    // Signals are one-shot: a page that mounts later must not replay an old one
+    // (e.g. opening another task after the demo would re-open "Mark as Delivered").
+    if (!signal || !task || Date.now() - signal.nonce > 2000) return
     const map: Record<string, Dialog> = {
       'demo:request-changes': 'request-demo',
       'demo:upload-version': 'upload-demo',
@@ -167,7 +172,7 @@ function Lifecycle({ task, rounds }: { task: Task; rounds: number }) {
 
 // ─── Atom workspace ────────────────────────────────────────────────────────
 
-type TabId = 'brief' | 'creative' | 'feedback' | 'conversation' | 'approvals' | 'activity' | 'files'
+type TabId = 'brief' | 'subtasks' | 'creative' | 'feedback' | 'conversation' | 'approvals' | 'activity' | 'files'
 
 function useTab(fallback: TabId) {
   const [params, setParams] = useSearchParams()
@@ -229,7 +234,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
               <CourtTag task={task} />
               <span className="text-xs font-semibold text-subtle">{task.code}</span>
             </div>
-            <h1 className="mt-2 font-display text-2xl text-ink sm:text-[28px]">{task.title}</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-ink sm:text-[28px]">{task.title}</h1>
             <p className="mt-1 text-sm text-muted">
               {client(task.projectId)} · {project(task.projectId)}
               {task.campaign && ` · ${task.campaign}`} · {task.category}
@@ -277,7 +282,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
               {task.assigneeId && <span className="hidden text-xs text-muted 2xl:inline">{user(task.assigneeId)?.title}</span>}
             </dd>
           </div>
-          <Meta label="Brief received" value={fmtDate(task.receivedAt)} sub={`via ${task.source === 'portal' ? 'client portal' : task.source}`} />
+          <Meta label="% complete" value={`${progress(task)}%`} sub={`${task.subtasks.filter((s) => s.done).length}/${task.subtasks.length} subtasks · received ${fmtDate(task.receivedAt)}`} />
           <Meta label="Expected delivery" value={fmtDate(task.dueAt)} sub={<DueLabel task={task} />} />
           <Meta label="Revision rounds" value={String(rounds)} sub={v ? `Latest: Version ${v.number}` : 'No versions yet'} />
           <Meta label="Approval" value={APPROVAL_META[task.approvalStatus].label} sub={task.approvedBy ? `by ${user(task.approvedBy)?.name}` : undefined} />
@@ -332,6 +337,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
             onChange={setTab}
             tabs={[
               { id: 'brief', label: 'Brief', icon: ClipboardList },
+              { id: 'subtasks', label: 'Subtasks', icon: GitBranch, count: task.subtasks.filter((s) => !s.done).length },
               { id: 'creative', label: 'Creative', icon: FileStack, count: task.versions.length },
               { id: 'feedback', label: 'Feedback', icon: ListChecks, count: openFeedback },
               { id: 'conversation', label: 'Conversation', icon: MessageSquare, dot: unread > 0 && tab !== 'conversation' },
@@ -343,6 +349,7 @@ function AtomTaskView({ task, open, highlight }: { task: Task; open: (d: Dialog)
         </div>
         <div className="p-5 sm:p-6">
           {tab === 'brief' && <BriefPanel task={task} />}
+          {tab === 'subtasks' && <SubtasksPanel task={task} />}
           {tab === 'creative' && <VersionsPanel task={task} canUpload={canUpload} onUpload={() => open('upload')} />}
           {tab === 'feedback' && <FeedbackPanel task={task} onUpload={canUpload ? () => open('upload') : undefined} />}
           {tab === 'conversation' && <ConversationPanel task={task} />}
@@ -463,7 +470,7 @@ function ClientTaskView({ task, open }: { task: Task; open: (d: Dialog) => void 
               <StatusBadge status={task.status} role="client" />
               <CourtTag task={task} />
             </div>
-            <h1 className="mt-2 font-display text-2xl text-ink sm:text-[28px]">{task.title}</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-ink sm:text-[28px]">{task.title}</h1>
             <p className="mt-1 text-sm text-muted">
               {project(task.projectId)} {task.campaign && `· ${task.campaign}`} · {task.category}
             </p>

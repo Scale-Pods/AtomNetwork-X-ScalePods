@@ -13,13 +13,18 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  Sparkles,
   SquareKanban,
   Monitor,
   Moon,
   Stamp,
   Sun,
+  Users,
+  Workflow,
   X,
 } from 'lucide-react'
+import { dueBucket } from '../../domain/query'
+import { AssistantProvider, useAssistant } from '../ai/Assistant'
 import { useStore } from '../../state/store'
 import { useTheme, type ThemePref } from '../../state/theme'
 import { useToast } from '../../state/toast'
@@ -30,37 +35,33 @@ import { cx, fmtRelative } from '../../lib/format'
 import { Avatar, ConfirmDialog } from '../ui/kit'
 
 /**
- * Atom wordmark set in Montserrat with the brand's blue caret. Swap for the official SVG
- * once Atom supplies it (see README → Brand assets).
+ * Atom wordmark (lowercase with the brand caret), used as the workspace badge. Swap for the
+ * official SVG once Atom supplies it (see README → Brand assets).
  */
 export function AtomMark({ compact }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-baseline leading-none select-none" aria-label="Atom">
-      <span className={cx('relative -top-[0.3em] mr-0.5 font-normal text-brand-500', compact ? 'text-[19px]' : 'text-[23px]')} aria-hidden>
+      <span className={cx('relative -top-[0.3em] mr-0.5 font-normal text-violet-500', compact ? 'text-[15px]' : 'text-[18px]')} aria-hidden>
         ^
       </span>
-      <span className={cx('font-display tracking-[0.04em] text-ink lowercase', compact ? 'text-[17px]' : 'text-[21px]')} aria-hidden>
+      <span className={cx('font-semibold tracking-[0.02em] text-ink lowercase', compact ? 'text-[14px]' : 'text-[16px]')} aria-hidden>
         atom
       </span>
     </span>
   )
 }
 
-/** ScalePods platform mark — shown as "Powered by ScalePods". */
-export function ScalePodsMark() {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="flex size-5 items-center justify-center rounded-md bg-ink">
-        <svg viewBox="0 0 32 32" className="size-3.5" aria-hidden>
-          <path
-            d="M9 20.5c1.6 1.4 3.9 2.2 6.6 2.2 3.7 0 6.2-1.7 6.2-4.4 0-2.4-1.7-3.5-5.4-4.2l-1.6-.3c-1.9-.4-2.6-.9-2.6-1.8 0-1 1-1.7 2.8-1.7 1.7 0 3.1.6 4.2 1.6l2-2.4c-1.5-1.3-3.6-2.1-6.1-2.1-3.6 0-6 1.8-6 4.5 0 2.4 1.6 3.6 5.2 4.3l1.6.3c2 .4 2.7.9 2.7 1.9 0 1.1-1.2 1.8-3.1 1.8-2 0-3.7-.7-4.9-1.9L9 20.5z"
-            className="fill-canvas"
-          />
-        </svg>
-      </span>
-      <span className="text-xs font-bold tracking-tight text-ink">ScalePods</span>
-    </span>
-  )
+const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`
+
+/** Official ScalePods wordmark: white on dark, black on light (brand-kit rule). */
+export function ScalePodsLogo({ className }: { className?: string }) {
+  const { theme } = useTheme()
+  return <img src={asset(`brand/logo-${theme === 'dark' ? 'white' : 'black'}.png`)} alt="ScalePods" className={cx('w-auto select-none', className)} draggable={false} />
+}
+
+/** The dotted-pod icon on its own, for tight spots. */
+export function ScalePodsIcon({ className }: { className?: string }) {
+  return <img src={asset('brand/icon.png')} alt="" aria-hidden className={cx('rounded-md bg-black object-contain p-0.5', className)} draggable={false} />
 }
 
 function ThemeToggle() {
@@ -78,11 +79,14 @@ function ThemeToggle() {
   )
 }
 
-function useNav() {
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean; badge?: number; section?: string }
+
+function useNav(): NavItem[] {
   const { role, tasks } = useStore()
   const awaitingClient = tasks.filter((t) => t.status === 'client_review').length
   const readyToDeliver = tasks.filter((t) => t.status === 'approved').length
   const revisions = tasks.filter((t) => t.status === 'revision_required').length
+  const overdue = tasks.filter((t) => dueBucket(t) === 'overdue').length
   return [
     { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
     { to: '/pipeline', label: 'Creative Pipeline', icon: SquareKanban },
@@ -94,13 +98,19 @@ function useNav() {
       badge: role === 'client' ? awaitingClient : readyToDeliver + revisions,
     },
     { to: '/files', label: 'Files', icon: FolderOpen },
+    ...(role === 'atom'
+      ? [
+          { to: '/workload', label: 'Team Workload', icon: Users, badge: overdue, section: 'Manage' },
+          { to: '/automations', label: 'Automations', icon: Workflow },
+        ]
+      : []),
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNav()
-  const { role, state } = useStore()
+  const { role } = useStore()
   const demo = useDemo()
   const [confirm, setConfirm] = useState<'start' | 'reset' | null>(null)
   const { reset } = useStore()
@@ -109,38 +119,48 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-5 pt-6 pb-5">
-        <AtomMark />
-        <p className="mt-2.5 text-[10px] font-semibold tracking-[0.24em] text-muted uppercase">Creative Operations</p>
-        <p className="mt-0.5 truncate text-xs text-subtle">{state.workspaceName}</p>
+      <div className="px-5 pt-6 pb-4">
+        <ScalePodsLogo className="h-6" />
+        <p className="mt-2 text-[10px] font-semibold tracking-[0.2em] text-muted uppercase">Creative Operations</p>
+      </div>
+      <div className="mx-3 mb-4 flex items-center gap-2.5 rounded-xl border border-line bg-soft px-3 py-2.5">
+        <span className="flex h-8 shrink-0 items-center justify-center rounded-lg bg-surface px-2 ring-1 ring-line">
+          <AtomMark compact />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-ink">Creative Ops</span>
+          <span className="block truncate text-[11px] text-muted">{role === 'atom' ? 'Agency workspace' : 'Shared with you by Atom'}</span>
+        </span>
       </div>
       <nav className="flex-1 space-y-0.5 px-3">
         {nav.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cx(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-                isActive ? 'bg-brand-50 text-brand-700' : 'text-body hover:bg-soft hover:text-ink',
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <n.icon className="size-[18px]" />
-                <span className="flex-1">{n.label}</span>
-                {!!n.badge && <span className="rounded-full bg-brand-600 px-1.5 py-px text-[11px] font-semibold text-on-brand">{n.badge}</span>}
-                {isActive && (
-                  <span className="text-base leading-none font-semibold text-brand-500" aria-hidden>
-                    ^
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
+          <div key={n.to}>
+            {n.section && <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-subtle uppercase">{n.section}</p>}
+            <NavLink
+              to={n.to}
+              end={n.end}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                cx(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
+                  isActive ? 'bg-brand-50 text-brand-700' : 'text-body hover:bg-soft hover:text-ink',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <n.icon className="size-[18px]" />
+                  <span className="flex-1">{n.label}</span>
+                  {!!n.badge && (
+                    <span className={cx('rounded-full px-1.5 py-px text-[11px] font-semibold', n.to === '/workload' ? 'bg-rose-500 text-white' : 'bg-brand-600 text-on-brand')} title={n.to === '/workload' ? 'Overdue creatives' : undefined}>
+                      {n.badge}
+                    </span>
+                  )}
+                  {isActive && <span className="size-1.5 rounded-full bg-brand-500 shadow-[0_0_8px_var(--color-brand-500)]" aria-hidden />}
+                </>
+              )}
+            </NavLink>
+          </div>
         ))}
       </nav>
       <div className="space-y-2 border-t border-line p-3">
@@ -148,7 +168,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           onClick={() => setConfirm('start')}
           className="aura-cta flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white transition hover:brightness-125"
         >
-          <PlayCircle className="size-[18px] text-[#e2c38f]" />
+          <PlayCircle className="size-[18px] text-[#b1d997]" />
           <span>
             Start Creative Lifecycle Demo
             <span className="block text-[11px] font-normal text-white/60">Guided 10-step walkthrough</span>
@@ -157,11 +177,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <button onClick={() => setConfirm('reset')} className="flex w-full items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-muted hover:bg-soft hover:text-ink">
           <RotateCcw className="size-3.5" /> Reset demo data
         </button>
-        <div className="flex items-center justify-between gap-2 px-1 pt-1">
-          <span className="text-[10px] font-semibold tracking-[0.16em] text-subtle uppercase">Powered by</span>
-          <ScalePodsMark />
-        </div>
-        <p className="px-1 text-[11px] text-subtle">{role === 'atom' ? 'Atom View' : 'Client View'} · demo prototype</p>
+        <p className="px-1 pt-1 text-[11px] text-subtle">{role === 'atom' ? 'Atom View' : 'Client View'} · demo prototype</p>
       </div>
       <ConfirmDialog
         open={confirm === 'start'}
@@ -394,7 +410,29 @@ function ThemeChoice() {
   )
 }
 
+function AskAiButton() {
+  const ai = useAssistant()
+  return (
+    <button
+      onClick={() => ai.open()}
+      className="flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-300 sm:px-2.5"
+      aria-label="Ask AI"
+    >
+      <Sparkles className="size-4" />
+      <span className="hidden md:inline">Ask AI</span>
+    </button>
+  )
+}
+
 export function AppShell() {
+  return (
+    <AssistantProvider>
+      <Shell />
+    </AssistantProvider>
+  )
+}
+
+function Shell() {
   const [drawer, setDrawer] = useState(false)
   const { role } = useStore()
   const location = useLocation()
@@ -426,7 +464,7 @@ export function AppShell() {
             </button>
             <div className="flex min-w-0 items-center gap-3">
               <span className="lg:hidden">
-                <AtomMark compact />
+                <ScalePodsLogo className="h-[18px]" />
               </span>
               <span className="hidden items-center gap-2 text-sm lg:flex">
                 <span className="font-semibold text-ink">{role === 'client' ? 'Creative Workspace' : 'Atom Workspace'}</span>
@@ -435,6 +473,7 @@ export function AppShell() {
               <ClientSelector />
             </div>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
+              <AskAiButton />
               <RoleSwitcher />
               <ThemeToggle />
               <Notifications />

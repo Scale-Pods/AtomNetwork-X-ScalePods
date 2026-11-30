@@ -36,23 +36,24 @@ The **Atom View / Client View** switcher in the top bar changes persona instantl
 
 ---
 
-## Theme: Graphite & Brass
+## Design: ScalePods
 
-A classic, premium look: warm graphite and linen neutrals with muted brass accents, serif titles, and no blue anywhere.
+The workspace follows the ScalePods design system used in ScalePods Growth OS and on scalepods.co, so it reads as a ScalePods product. Atom appears as the workspace.
 
-- **Fonts:** DM Serif Display for page titles, task titles and figures (`font-display`), and DM Sans for the interface. Both are self-hosted (`@fontsource`, SIL OFL), so no request goes to Google Fonts.
-- **Light and dark themes:** light by default. The sun/moon button in the top bar toggles; the profile menu offers Light, Dark or System. The choice is saved per browser and applied before first paint, so there is no flash.
-- **Colour roles** (all defined in `src/index.css`):
-  - **Graphite:** primary buttons in light mode. In dark mode they are brass with dark text; `text-on-brand` handles both.
-  - **Brass:** the accent for the active menu item, links, tabs, the caret and progress.
-  - **Plum:** everything on the client's side (client review, Client View).
-  - **Status colours:** coral for revisions and urgent, orange for priority, due-soon and internal notes, sage for internal review, dusty steel for in progress, emerald for approved, teal for delivered.
-- **Banners:** the Overview pages have a quiet brass light in the corner. Cards and creative previews always sit on solid surfaces.
+- **Logo:** the official ScalePods wordmark (white on dark, black on light) heads the sidebar and the mobile top bar; the dotted-pod icon is the favicon. Files: `public/brand/`.
+- **Fonts:** Inter for the interface and Instrument Serif italic for one accent word per page title ("Creative *Pipeline*"). Both are self-hosted from `public/fonts/` (SIL OFL), so no request goes to Google Fonts.
+- **Themes:** cyber navy dark (`#04070D`) by default and mint-alabaster light (`#F8FAF7`). The sun/moon button toggles; the profile menu offers Light, Dark or System. The choice is saved per browser and applied before first paint.
+- **Colour roles** (all in `src/index.css`):
+  - **Sage `#B1D997`:** primary buttons (dark-green text), active menu item, links, focus, progress.
+  - **Electric blue `#63A5E7`:** everything on the client's side (client review, Client View).
+  - **Terracotta `#CC6B49`:** priority, due soon and internal notes.
+  - **Status colours:** rose for revisions and overdue, lavender for in progress, gold for internal review, emerald for approved, teal for delivered.
+- **Ambient light:** a soft sage and electric glow behind the page, as on scalepods.co.
 - **Contrast:** every text/background pair meets WCAG AA (4.5:1 or better) in both themes.
-- **Brand assets:** the "^atom" wordmark is set in DM Serif Display with a brass caret as a placeholder (`AtomMark` in `AppShell.tsx`). Replace it with Atom's official SVG logo once supplied.
+- **Metadata:** title, description, Open Graph and Twitter cards with a branded preview image (`public/brand/og-image.png`), theme colours, JSON-LD, and `noindex` because this is a private client demo. The page source and browser console carry an ASCII ScalePods banner.
+- **Atom mark:** the "^atom" wordmark in the workspace badge is a placeholder (`AtomMark` in `AppShell.tsx`). Replace it with Atom's official SVG once supplied.
 
 ---
-
 ## Architecture
 
 - **React 19 + TypeScript**, **Tailwind CSS 4**, **Lucide** icons, **React Router** (hash routing, so the build runs as plain static files on any host or domain). No other runtime dependencies, external services or paid APIs.
@@ -66,6 +67,8 @@ src/
 ├─ domain/
 │  ├─ types.ts        Data model (maps 1:1 to future tables)
 │  ├─ workflow.ts     Status vocabulary, client-facing stages, transition rules, role visibility
+│  ├─ query.ts        Filters, multi-sort, grouping, % complete, due buckets, team workload
+│  ├─ assistant.ts    Ask AI answer engine (role-scoped)
 │  └─ actions.ts      Workflow actions (createBrief, uploadVersion, sendToClient, requestChanges, approveCreative, markDelivered…)
 ├─ data/
 │  ├─ seed.ts         Seeded demo workspace ("default" and "lifecycle" scenarios)
@@ -79,9 +82,11 @@ src/
 ├─ demo/              Guided 10-step lifecycle demo
 ├─ components/
 │  ├─ layout/         App shell: sidebar, top bar, role switcher, notifications, profile
-│  ├─ ui/             Buttons, badges, modals, tabs, file preview, upload
+│  ├─ ui/             Buttons, badges, modals, tabs, file preview, upload, paste-to-attach
+│  ├─ views/          List (subtask tree), Board, Timeline (Gantt), Calendar + Filter / Sort / Group toolbar
+│  ├─ ai/             Ask AI drawer
 │  └─ task/           Task cards and table, task-workspace panels, workflow dialogs
-└─ pages/             Overview, Pipeline, Projects, Approvals, Files, Settings, NewBrief, TaskDetail
+└─ pages/             Overview, Pipeline, Projects, ProjectDetail, Approvals, Files, Workload, Automations, Settings, NewBrief, TaskDetail
 ```
 
 ### Workflow rules (enforced, with an error toast when blocked)
@@ -92,7 +97,7 @@ src/
 - Clients can submit briefs but can't assign work to Atom team members.
 - Uploading a version sends it to **Internal Review**. Only a version that passes internal review can go to the client.
 - Feedback is always recorded against the specific task and version (revision round).
-- Client View never shows internal notes, internal comments, unreleased drafts, internal-only projects or other clients.
+- Client View never shows internal notes (or files attached to them), internal comments, unreleased drafts, subtasks, time, workload, automations, internal-only projects or other clients.
 
 ---
 
@@ -115,6 +120,35 @@ src/
 15. Overview dashboards for Atom and the client; pipeline search and filters (project, status, team member, delivery date, waiting on).
 16. Files organised by client → project → creative → version, filterable by references, submitted, revised and finals.
 17. Data persists across refreshes; Reset Demo restores the seeded state.
+
+### Added after the founder review (Asana / ClickUp / Monday-style utility, ScalePods UI)
+
+18. **Pipeline views:** List, Board, Timeline (Gantt with start-to-due bars, today line, sent and approved markers, overdue outline) and Calendar. The same views appear on each project page.
+19. **Task → subtask tree:** expand a creative in the List to see its subtasks, tick them off or add one inline. On the task page, subtasks nest to any depth and each has its own owner and due date. Completing a parent completes its children.
+20. **Filter, Sort, Group (Asana-style toolbar):**
+    - quick filters: Incomplete, Completed, Just my tasks, Due this week, Due next week, Overdue;
+    - multi-rule filters: stage, assignee, project, priority, category, due date, waiting on;
+    - multi-level sort, ascending or descending;
+    - group by stage, assignee, project, priority or due date.
+21. **% complete** per creative (the stage blended with the checklist) and per project, plus estimate and logged hours on each creative.
+22. **Deadlines on the Atom Overview:** Overdue (red), Due today, This week and This month, each linking to the filtered list. Also a team-workload snapshot and project progress.
+23. **Team Workload (Atom):**
+    - per person: open, overdue, due today, next 7 days, next 15 days and hours left against weekly capacity;
+    - over a chosen period (15 days to 6 months, for appraisals): completed work and on-time %;
+    - "next brief" suggestion for whoever has the most room;
+    - filter by member and sort by column.
+24. **Project pages:** Overview (project brief, goals, progress, stage mix, coming up, team, key dates, recent activity) plus List, Board, Timeline, Calendar and Files tabs.
+25. **Approvals review queue (client):** step through every creative awaiting review, with its ID, version, preview, "what changed since your last review", brief, and Approve / Request changes, without leaving the page.
+26. **Attachments in both views:** attach files or paste a screenshot (Ctrl/Cmd+V) in the conversation, drag files onto the message box, and add screenshots to each feedback point. Files attached to internal notes stay internal.
+27. **Ask AI (ScalePods AI):**
+    - answers questions such as "what was due yesterday?", "who had the most overdue tasks in the past 15 days?", "how many tasks are pending next week per person?", "who is free?", "status of MFS-112" and "summarise a project";
+    - drafts reminder emails, which you copy or open in your mail app;
+    - client answers are limited to what is shared with them;
+    - the prototype answers locally from workspace data; production swaps in an AI model with the same permissions.
+28. **Automations:**
+    - live rules: client feedback becomes a subtask checklist for the designer; approval closes the checklist; deliver automatically on approval (off by default); new versions route to review; a nudge when all subtasks are done;
+    - each run is logged on the creative and counted;
+    - an overdue email rule and integrations (Outlook/Gmail, Google Workspace, Slack/Teams, CRM) are listed for the production build.
 
 ## What production still needs (backend work)
 

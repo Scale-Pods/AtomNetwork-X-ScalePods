@@ -31,6 +31,10 @@ export interface Project {
   description: string
   /** Client users only see projects that are shared with them. */
   sharedWithClient: boolean
+  /** Project brief shown on the project Overview. */
+  brief?: string
+  goals?: string[]
+  ownerId?: string
 }
 
 export type Status =
@@ -64,7 +68,8 @@ export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 /** Where the brief originally arrived — lets Atom log WhatsApp/email briefs during the transition. */
 export type BriefSource = 'portal' | 'email' | 'whatsapp' | 'meeting'
 
-export type FileKind = 'reference' | 'creative' | 'final'
+/** attachment = a file or pasted screenshot shared in the conversation or with feedback. */
+export type FileKind = 'reference' | 'creative' | 'final' | 'attachment'
 
 export interface FileRef {
   id: string
@@ -115,6 +120,8 @@ export interface Feedback {
   createdAt: string
   status: FeedbackStatus
   addressedInVersion?: number
+  /** Screenshots or files that illustrate the point (e.g. a marked-up crop). */
+  fileIds?: string[]
 }
 
 export interface Comment {
@@ -125,6 +132,32 @@ export interface Comment {
   createdAt: string
   /** Internal notes are never shown in Client View. */
   internal: boolean
+  fileIds?: string[]
+}
+
+/** A unit of work under a creative. `parentId` nests subtasks into a tree (task → subtask → subtask). */
+export interface Subtask {
+  id: string
+  title: string
+  assigneeId?: string
+  dueAt?: string
+  done: boolean
+  doneAt?: string
+  parentId?: string
+}
+
+export type RuleTrigger = 'client_approved' | 'changes_requested' | 'version_uploaded' | 'subtasks_done' | 'overdue'
+
+/** Workspace automation ("when X happens, do Y"). Rules marked `live` really run in the prototype. */
+export interface AutomationRule {
+  id: string
+  name: string
+  trigger: RuleTrigger
+  action: string
+  enabled: boolean
+  live: boolean
+  runs: number
+  lastRunAt?: string
 }
 
 export type ApprovalAction =
@@ -175,10 +208,16 @@ export interface Task {
   assigneeId?: string
   priority: Priority
   receivedAt: string
+  /** Planned start (drives the Timeline / Gantt bar). */
+  startAt: string
   dueAt: string
   source: BriefSource
   internalNotes: string
   status: Status
+  subtasks: Subtask[]
+  /** Planned effort and time logged, in hours (Atom-only). */
+  estimateHours?: number
+  loggedHours?: number
   /** Remembered so a task can come back off hold to where it was. */
   heldFrom?: Status
   approvalStatus: ApprovalStatus
@@ -232,4 +271,5 @@ export interface WorkspaceState {
   activity: Activity[]
   notifications: Notification[]
   drafts: BriefDraft[]
+  rules: AutomationRule[]
 }

@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRightLeft,
+  ChevronDown,
+  ChevronRight,
+  Circle,
   CircleCheck,
+  Clock3,
   Columns2,
+  Plus,
+  Trash2,
   Download,
   ExternalLink,
   Eye,
@@ -14,14 +20,15 @@ import {
   Send,
   Upload,
 } from 'lucide-react'
-import type { FileRef, Role, Task, Version, VersionStatus } from '../../domain/types'
-import { addComment, addReferenceFiles, markConversationSeen } from '../../domain/actions'
+import type { FileRef, Role, Subtask, Task, Version, VersionStatus } from '../../domain/types'
+import { addComment, addReferenceFiles, addSubtask, deleteSubtask, logTime, markConversationSeen, setEstimate, toggleSubtask, updateSubtask } from '../../domain/actions'
 import { APPROVAL_META, SOURCE_LABEL, visibleActivity, visibleComments, visibleFiles, visibleVersions, type Tone } from '../../domain/workflow'
+import { progress } from '../../domain/query'
 import { useStore } from '../../state/store'
-import { cx, fmtBytes, fmtDate, fmtDateTime, fmtRelative } from '../../lib/format'
+import { cx, fmtBytes, fmtDate, fmtDateTime, fmtDue, fmtRelative, toDateInput } from '../../lib/format'
 import { fileTypeLabel } from '../../services/fileStore'
 import { Avatar, Badge, Button, EmptyState, SectionTitle, StatusBadge, UserChip } from '../ui/kit'
-import { Dropzone, FileIcon, FilePreview, FilePreviewModal, useDownload } from '../ui/files'
+import { AttachButton, AttachmentStrip, Dropzone, FileIcon, FilePreview, FilePreviewModal, PendingChips, ingestFiles, useDownload, usePasteFiles } from '../ui/files'
 import { ActivityFeed, DueLabel, useClientName, useProjectName } from './bits'
 
 const VERSION_STATUS: Record<VersionStatus, { label: string; clientLabel: string; tone: Tone }> = {
@@ -268,6 +275,7 @@ export function VersionsPanel({ task, onUpload, canUpload }: { task: Task; onUpl
                   {feedbackOn(current.number).map((f) => (
                     <li key={f.id} className="text-sm text-rose-800">
                       • {f.text}
+                      <AttachmentStrip fileIds={f.fileIds} className="mt-1.5" />
                     </li>
                   ))}
                 </ul>
@@ -370,6 +378,7 @@ export function FeedbackPanel({ task, onRequestChanges, onUpload }: { task: Task
                     <p className="mt-0.5 text-xs text-muted">
                       {user(f.authorId)?.name} · {fmtDateTime(f.createdAt)} · Revision round {f.versionNumber}
                     </p>
+                    <AttachmentStrip fileIds={f.fileIds} className="mt-2" />
                   </div>
                   <Badge tone={tone[f.status]}>
                     {f.status === 'open' ? 'Open' : f.status === 'addressed' ? `Addressed in V${f.addressedInVersion}` : 'Resolved'}
@@ -402,9 +411,14 @@ export function ConversationPanel({ task }: { task: Task }) {
     quiet((s) => markConversationSeen(s, task.id, role))
   }, [task.id, role, comments.length, quiet])
 
+  const [pending, setPending] = useState<FileRef[]>([])
+  const [dragging, setDragging] = useState(false)
+  const addPending = (refs: FileRef[]) => setPending((p) => [...p, ...refs])
+  const onPaste = usePasteFiles(addPending)
   const send = () => {
-    if (run((s) => addComment(s, task.id, text, internal, actor), internal ? 'Internal note added' : 'Comment posted')) {
+    if (run((s) => addComment(s, task.id, text, internal, actor, pending), internal ? 'Internal note added' : pending.length && !text.trim() ? 'File shared' : 'Comment posted')) {
       setText('')
+      setPending([])
     }
   }
 
@@ -439,34 +453,60 @@ export function ConversationPanel({ task }: { task: Task }) {
                     )}
                     {c.text}
                   </div>
+                  <AttachmentStrip fileIds={c.fileIds} className={cx('mt-2', mine && 'justify-end')} />
                 </div>
               </li>
             )
           })}
         </ol>
       )}
-      <div className={cx('mt-6 rounded-2xl border bg-surface p-3 shadow-card', internal ? 'border-amber-300' : 'border-line')}>
+      <div
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault()
+            setDragging(true)
+          }
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={async (e) => {
+          if (!e.dataTransfer.files.length) return
+          e.preventDefault()
+          setDragging(false)
+          const { refs } = await ingestFiles(Array.from(e.dataTransfer.files), actor.user.id)
+          addPending(refs)
+        }}
+        className={cx('mt-6 rounded-2xl border bg-surface p-3 shadow-card transition', dragging ? 'border-brand-500 ring-3 ring-brand-100' : internal ? 'border-amber-300' : 'border-line')}
+      >
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={onPaste}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send()
           }}
           rows={2}
-          placeholder={internal ? 'Internal note for the Atom team…' : role === 'client' ? 'Message the Atom team…' : 'Message the client and team…'}
+          placeholder={internal ? 'Internal note for the Atom team…' : role === 'client' ? 'Message the Atom team… paste a screenshot with Ctrl+V' : 'Message the client and team… paste a screenshot with Ctrl+V'}
           className="w-full resize-none bg-transparent text-sm text-ink outline-none placeholder:text-subtle"
           aria-label="Add comment"
         />
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
-          {role === 'atom' ? (
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-body">
-              <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="accent-amber-600" />
-              <Lock className="size-3.5 text-amber-600" /> Internal note (hidden from client)
-            </label>
-          ) : (
-            <span className="text-xs text-muted">Visible to the Atom team on this creative</span>
-          )}
-          <Button variant="primary" size="sm" icon={Send} onClick={send} disabled={!text.trim()}>
+        {pending.length > 0 && (
+          <div className="mb-2">
+            <PendingChips files={pending} onRemove={(id) => setPending((p) => p.filter((f) => f.id !== id))} />
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-2">
+          <span className="flex flex-wrap items-center gap-3">
+            <AttachButton onFiles={addPending} label="Attach file" />
+            {role === 'atom' ? (
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-body">
+                <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="accent-amber-600" />
+                <Lock className="size-3.5 text-amber-600" /> Internal note (hidden from client)
+              </label>
+            ) : (
+              <span className="text-xs text-muted">Visible to the Atom team on this creative</span>
+            )}
+          </span>
+          <Button variant="primary" size="sm" icon={Send} onClick={send} disabled={!text.trim() && !pending.length}>
             Send
           </Button>
         </div>
@@ -556,6 +596,187 @@ export function ApprovalsPanel({
   )
 }
 
+// ─── Subtasks (Atom only) ──────────────────────────────────────────────────
+
+export function SubtasksPanel({ task }: { task: Task }) {
+  const { state, run, actor, user } = useStore()
+  const [title, setTitle] = useState('')
+  const [assignee, setAssignee] = useState(task.assigneeId ?? '')
+  const [childOf, setChildOf] = useState<string | null>(null)
+  const [childTitle, setChildTitle] = useState('')
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const team = state.users.filter((u) => u.org === 'atom')
+  const done = task.subtasks.filter((s) => s.done).length
+  const pct = progress(task)
+  const depth = (id?: string): number => (id ? 1 + depth(task.subtasks.find((x) => x.id === id)?.parentId) : 0)
+  const hidden = (s: Subtask) => {
+    let p = s.parentId
+    while (p) {
+      if (collapsed.has(p)) return true
+      p = task.subtasks.find((x) => x.id === p)?.parentId
+    }
+    return false
+  }
+  const hours = (n: number) => run((s) => logTime(s, task.id, n, actor), `${n} h logged`)
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <section className="card overflow-hidden">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <p className="text-sm font-semibold text-ink">
+            Subtasks <span className="ml-1 text-muted">{done}/{task.subtasks.length} done</span>
+          </p>
+          <span className="flex items-center gap-1 text-xs text-muted">
+            <Lock className="size-3.5" /> Internal working detail, not shown to the client
+          </span>
+        </header>
+        {task.subtasks.length === 0 && <p className="px-5 py-6 text-sm text-muted">No subtasks yet. Break the work down below and give each piece an owner.</p>}
+        <ul>
+          {task.subtasks.filter((s) => !hidden(s)).map((s) => {
+            const d = depth(s.parentId)
+            const kids = task.subtasks.some((x) => x.parentId === s.id)
+            const due = s.dueAt ? fmtDue(s.dueAt, s.done) : null
+            return (
+              <li key={s.id}>
+                <div className="group flex items-center gap-2 border-b border-line py-2 pr-4 hover:bg-soft/50" style={{ paddingLeft: 16 + d * 24 }}>
+                  {kids ? (
+                    <button
+                      onClick={() => setCollapsed((c) => { const n = new Set(c); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n })}
+                      className="rounded p-0.5 text-subtle hover:text-ink"
+                      aria-label={collapsed.has(s.id) ? 'Expand' : 'Collapse'}
+                    >
+                      {collapsed.has(s.id) ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
+                    </button>
+                  ) : (
+                    <span className="w-5" />
+                  )}
+                  <button onClick={() => run((st) => toggleSubtask(st, task.id, s.id, actor))} aria-label={s.done ? 'Mark incomplete' : 'Mark complete'}>
+                    {s.done ? <CircleCheck className="size-[18px] text-emerald-600" /> : <Circle className="size-[18px] text-subtle hover:text-brand-600" />}
+                  </button>
+                  <span className={cx('min-w-0 flex-1 truncate text-sm', s.done ? 'text-muted line-through' : 'text-ink')}>{s.title}</span>
+                  <select
+                    value={s.assigneeId ?? ''}
+                    onChange={(e) => run((st) => updateSubtask(st, task.id, s.id, { assigneeId: e.target.value || undefined }, actor))}
+                    className="hidden w-32 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xs text-body hover:border-line sm:block"
+                    aria-label={`Owner of ${s.title}`}
+                  >
+                    <option value="">Unassigned</option>
+                    {team.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Avatar user={user(s.assigneeId)} size="xs" />
+                  <input
+                    type="date"
+                    value={s.dueAt ? toDateInput(s.dueAt) : ''}
+                    onChange={(e) => run((st) => updateSubtask(st, task.id, s.id, { dueAt: e.target.value ? new Date(e.target.value + 'T18:00:00').toISOString() : undefined }, actor))}
+                    className={cx('w-[118px] rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xs hover:border-line', due?.overdue ? 'font-semibold text-rose-600' : 'text-muted')}
+                    aria-label={`Due date of ${s.title}`}
+                  />
+                  <button onClick={() => { setChildOf(s.id); setChildTitle('') }} className="rounded p-1 text-subtle opacity-0 group-hover:opacity-100 hover:bg-soft hover:text-ink" title="Add a subtask under this one" aria-label="Add nested subtask">
+                    <Plus className="size-3.5" />
+                  </button>
+                  <button onClick={() => run((st) => deleteSubtask(st, task.id, s.id, actor), 'Subtask removed')} className="rounded p-1 text-subtle opacity-0 group-hover:opacity-100 hover:bg-soft hover:text-rose-600" aria-label="Delete subtask">
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+                {childOf === s.id && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (run((st) => addSubtask(st, task.id, { title: childTitle, parentId: s.id, assigneeId: s.assigneeId }, actor), 'Subtask added')) setChildOf(null)
+                    }}
+                    className="flex items-center gap-2 border-b border-line bg-brand-50/40 py-2 pr-4"
+                    style={{ paddingLeft: 40 + (d + 1) * 24 }}
+                  >
+                    <input autoFocus value={childTitle} onChange={(e) => setChildTitle(e.target.value)} placeholder={`Subtask under “${s.title}”`} className="field h-8 flex-1 py-1 text-sm" />
+                    <Button size="sm" variant="primary" type="submit">
+                      Add
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setChildOf(null)}>
+                      Cancel
+                    </Button>
+                  </form>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (run((st) => addSubtask(st, task.id, { title, assigneeId: assignee }, actor), 'Subtask added')) setTitle('')
+          }}
+          className="flex flex-wrap items-center gap-2 px-4 py-3"
+        >
+          <Plus className="size-4 text-subtle" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a subtask…" className="field h-9 min-w-48 flex-1 py-1" aria-label="New subtask" />
+          <select value={assignee} onChange={(e) => setAssignee(e.target.value)} className="field h-9 w-40 py-1 text-sm" aria-label="Owner">
+            <option value="">Unassigned</option>
+            {team.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="secondary" disabled={!title.trim()}>
+            Add
+          </Button>
+        </form>
+      </section>
+
+      <aside className="space-y-4">
+        <section className="card p-5">
+          <p className="text-sm text-muted">Progress</p>
+          <p className="mt-1 text-[32px] leading-none font-bold tracking-tight text-ink">{pct}%</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft">
+            <div className={cx('h-full rounded-full', pct === 100 ? 'bg-emerald-500' : 'bg-brand-500')} style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-muted">Blends the stage with the subtask checklist.</p>
+        </section>
+        <section className="card p-5">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <Clock3 className="size-4 text-brand-700" /> Time
+          </p>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Estimate</dt>
+              <dd>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={task.estimateHours ?? 0}
+                  onChange={(e) => run((st) => setEstimate(st, task.id, Number(e.target.value), actor))}
+                  className="w-16 rounded-md border border-line bg-surface px-1.5 py-0.5 text-right text-sm text-ink"
+                  aria-label="Estimated hours"
+                />{' '}
+                h
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Logged</dt>
+              <dd className={cx('font-semibold', (task.loggedHours ?? 0) > (task.estimateHours ?? Infinity) ? 'text-rose-600' : 'text-ink')}>{task.loggedHours ?? 0} h</dd>
+            </div>
+          </dl>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-soft">
+            <div className="h-full rounded-full bg-violet-500" style={{ width: `${Math.min(100, ((task.loggedHours ?? 0) / Math.max(task.estimateHours ?? 1, 0.1)) * 100)}%` }} />
+          </div>
+          <div className="mt-3 flex gap-1.5">
+            {[0.5, 1, 2].map((n) => (
+              <Button key={n} size="sm" variant="secondary" onClick={() => hours(n)}>
+                +{n} h
+              </Button>
+            ))}
+          </div>
+        </section>
+      </aside>
+    </div>
+  )
+}
+
 // ─── Activity ──────────────────────────────────────────────────────────────
 
 export function ActivityPanel({ task }: { task: Task }) {
@@ -584,6 +805,8 @@ export function FilesPanel({ task, onUpload, canUpload }: { task: Task; onUpload
       <Badge tone="teal">Final deliverable · V{f.versionNumber}</Badge>
     ) : f.kind === 'reference' ? (
       <Badge tone="gray">Reference</Badge>
+    ) : f.kind === 'attachment' ? (
+      <Badge tone="amber">Shared in conversation</Badge>
     ) : (
       <Badge tone={f.versionNumber === latestN ? 'emerald' : 'slate'}>
         Version {f.versionNumber}
@@ -594,7 +817,7 @@ export function FilesPanel({ task, onUpload, canUpload }: { task: Task; onUpload
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">All files for this creative: references, every submitted version and the final deliverables.</p>
+        <p className="text-sm text-muted">All files for this creative: references, files shared in the conversation, every submitted version and the final deliverables.</p>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" icon={Paperclip} onClick={() => setAddingRef((v) => !v)}>
             Add reference file
