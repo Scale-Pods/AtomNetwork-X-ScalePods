@@ -292,6 +292,10 @@ const ASSETS: Record<string, () => string> = {
        ${mark(50, 590, true)}
        ${demoTag(1200, 640, true)}`,
     ),
+  // Earlier renditions for creatives that went through a feedback round.
+  appstore_v0: () => poster({ w: 1200, h: 760, bg: '#eef2ff', accent: '#4338ca', eyebrow: 'APP 4.0', l1: 'Everything you need,', l2: 'in one app.', sub: 'Save · Invest · Pay — all in Meridian.', cta: 'Download', phone: true }),
+  card_carousel_v0: () => poster({ w: 1200, h: 640, bg: '#141b3d', accent: '#a78bfa', eyebrow: 'MERIDIAN PLATINUM', l1: 'The card that', l2: 'pays you back.', sub: 'Cashback, no joining fee and lounge access.', cta: 'Apply now', dark: true }),
+  story_v0: () => poster({ w: 1200, h: 720, bg: '#4338ca', accent: '#c4b5fd', eyebrow: 'AUTOSAVE', l1: 'Round up.', l2: 'Save more.', sub: 'Every spend rounds up into savings.', cta: 'Start saving', dark: true }),
   email_header_v1: () => poster({ w: 1200, h: 500, bg: '#fff7ed', accent: '#c2410c', eyebrow: 'FESTIVE CASHBACK', l1: 'Light up your', l2: 'savings this season.', sub: 'Up to ₹1,500 cashback on festive spends. T&amp;Cs apply.', cta: 'See offers' }),
   story_v1: () =>
     svg(

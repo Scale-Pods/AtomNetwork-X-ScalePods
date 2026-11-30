@@ -156,15 +156,7 @@ export function VersionsPanel({ task, onUpload, canUpload, initialVersion }: { t
     count.current = versions.length
   }, [versions.length])
 
-  if (!latest)
-    return (
-      <EmptyState
-        icon={FileStack}
-        title={role === 'client' ? 'No creative shared yet' : 'No creative uploaded yet'}
-        body={role === 'client' ? 'Atom will share the first rendition here once it passes their internal review.' : 'Upload the first rendition. It goes to internal review before the client sees it.'}
-        action={canUpload && onUpload && <Button variant="primary" icon={Upload} onClick={onUpload}>Upload Version 1</Button>}
-      />
-    )
+  if (!latest) return <WorkInProgress task={task} onUpload={onUpload} canUpload={canUpload} />
 
   const feedbackOn = (n: number) => state.feedback.filter((f) => f.taskId === task.id && f.versionNumber === n)
   const addressed = (v: Version) => state.feedback.filter((f) => v.addressesFeedbackIds.includes(f.id))
@@ -364,7 +356,7 @@ export function FeedbackPanel({ task, onRequestChanges, onUpload }: { task: Task
           </Button>
         )}
       </div>
-      {rounds.length === 0 && <EmptyState icon={MessageSquare} title="No feedback yet" body={role === 'client' ? 'When a creative is with you for review, use Request changes to send structured feedback.' : 'Client feedback will appear here, grouped by revision round.'} />}
+      {rounds.length === 0 && <FeedbackStatus task={task} onRequestChanges={onRequestChanges} />}
       {rounds.map((r) => (
         <section key={r} className="card overflow-hidden">
           <header className="flex items-center justify-between border-b border-line bg-soft/60 px-4 py-2.5">
@@ -394,6 +386,141 @@ export function FeedbackPanel({ task, onRequestChanges, onUpload }: { task: Task
           </ul>
         </section>
       ))}
+    </div>
+  )
+}
+
+/** Feedback tab before any change request: says where the creative is instead of showing a blank. */
+function FeedbackStatus({ task, onRequestChanges }: { task: Task; onRequestChanges?: () => void }) {
+  const { role, user } = useStore()
+  const shared = visibleVersions(task, role).filter((v) => v.sentToClientAt)
+  const latest = task.versions.at(-1)
+  const steps = ['Version shared for review', role === 'client' ? 'You add one point per change' : 'Client adds one point per change', 'Next version addresses each point', 'Approved, then delivered']
+  if (task.status === 'approved' || task.status === 'delivered')
+    return (
+      <div className="flex items-start gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <CircleCheck className="size-5" />
+        </span>
+        <div>
+          <p className="font-semibold text-ink">Approved first time, no changes requested</p>
+          <p className="mt-1 text-sm text-body">
+            Version {shared.at(-1)?.number ?? 1} was approved by {user(task.approvedBy)?.name ?? 'the client'} on {fmtDateTime(task.approvedAt)}
+            {task.status === 'delivered' ? ' and the final files were delivered.' : '. Final files are being prepared.'}
+          </p>
+        </div>
+      </div>
+    )
+  const withClient = task.status === 'client_review'
+  return (
+    <div className="space-y-4">
+      <div className={cx('flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center', withClient ? 'border-violet-200 bg-lav-50' : 'border-line bg-soft/50')}>
+        <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', withClient ? 'bg-violet-100 text-violet-700' : 'bg-surface text-muted ring-1 ring-line')}>
+          {withClient ? <Eye className="size-5" /> : <MessageSquare className="size-5" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-ink">
+            {withClient
+              ? role === 'client'
+                ? `Version ${shared.at(-1)?.number} is waiting for your review`
+                : `Version ${shared.at(-1)?.number} is with the client`
+              : role === 'atom' && latest?.status === 'internal_review'
+                ? `Version ${latest.number} is in internal review`
+                : role === 'client'
+                  ? 'Atom is still working on this creative'
+                  : 'Not shared with the client yet'}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {withClient
+              ? `Sent ${fmtRelative(shared.at(-1)?.sentToClientAt)}. ${role === 'client' ? 'Approve it, or request changes one point at a time.' : 'Their feedback lands here as separate points, linked to this version.'}`
+              : `Feedback rounds start once a version is shared for review. Expected by ${fmtDate(task.dueAt)}.`}
+          </p>
+        </div>
+        {withClient && role === 'client' && onRequestChanges && (
+          <Button variant="secondary" icon={Send} onClick={onRequestChanges}>
+            Request changes
+          </Button>
+        )}
+      </div>
+      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+        {steps.map((s, i) => (
+          <li key={s} className={cx('rounded-xl border px-3 py-2.5 text-xs', i === (withClient ? 1 : 0) ? 'border-brand-200 bg-brand-50 font-semibold text-brand-700' : 'border-line text-muted')}>
+            <span className="mr-1.5 font-bold">{i + 1}</span>
+            {s}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+/** Creative tab before the first upload: progress, checklist and references instead of a blank. */
+function WorkInProgress({ task, onUpload, canUpload }: { task: Task; onUpload?: () => void; canUpload?: boolean }) {
+  const { state, role, user } = useStore()
+  const refs = visibleFiles(state, task, role).filter((f) => f.kind === 'reference')
+  const [preview, setPreview] = useState<FileRef | null>(null)
+  const pct = progress(task)
+  const open = task.subtasks.filter((s) => !s.done)
+  const next = [...open].sort((a, b) => (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9'))[0]
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="rounded-2xl border border-line bg-soft/40 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">{role === 'client' ? 'In production at Atom' : 'Work in progress'}</p>
+            <p className="mt-1 text-lg font-bold text-ink">{role === 'client' ? 'The first version is being prepared' : `${user(task.assigneeId)?.name ?? 'Unassigned'} · ${pct}% complete`}</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {role === 'client' ? `Expected by ${fmtDate(task.dueAt)}. You’ll be notified when it is ready for review.` : `Due ${fmtDate(task.dueAt)}. Version 1 goes to internal review before the client sees it.`}
+            </p>
+          </div>
+          {canUpload && onUpload && (
+            <Button variant="primary" icon={Upload} onClick={onUpload}>
+              Upload Version 1
+            </Button>
+          )}
+        </div>
+        {role === 'atom' && (
+          <>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface ring-1 ring-line">
+              <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
+            </div>
+            {task.subtasks.length > 0 && (
+              <ul className="mt-4 space-y-1.5">
+                {task.subtasks.slice(0, 6).map((s) => (
+                  <li key={s.id} className="flex items-center gap-2 text-sm" style={{ paddingLeft: s.parentId ? 22 : 0 }}>
+                    {s.done ? <CircleCheck className="size-4 text-emerald-600" /> : <Circle className="size-4 text-subtle" />}
+                    <span className={cx('min-w-0 flex-1 truncate', s.done ? 'text-muted line-through' : 'text-ink')}>{s.title}</span>
+                    <span className="text-xs text-muted">{user(s.assigneeId)?.name.split(' ')[0]}</span>
+                  </li>
+                ))}
+                {task.subtasks.length > 6 && <li className="text-xs text-muted">+{task.subtasks.length - 6} more in Subtasks</li>}
+              </ul>
+            )}
+            {next && (
+              <p className="mt-4 rounded-lg bg-surface px-3 py-2 text-xs text-body ring-1 ring-line">
+                <span className="font-semibold text-ink">Next up:</span> {next.title} · {user(next.assigneeId)?.name ?? 'Unassigned'}
+                {next.dueAt && ` · due ${fmtDate(next.dueAt)}`}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">References from the brief</p>
+        {refs.length ? (
+          <div className="grid grid-cols-2 gap-2">
+            {refs.slice(0, 4).map((f) => (
+              <button key={f.id} onClick={() => setPreview(f)} className="overflow-hidden rounded-lg border border-line bg-surface text-left hover:shadow-card">
+                <FilePreview file={f} className="aspect-[4/3] w-full" />
+                <span className="block truncate px-2 py-1 text-[11px] text-body">{f.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">No reference files on the brief.</p>
+        )}
+      </div>
+      <FilePreviewModal file={preview} onClose={() => setPreview(null)} />
     </div>
   )
 }
@@ -522,6 +649,40 @@ export function ConversationPanel({ task }: { task: Task }) {
 }
 
 // ─── Approvals ─────────────────────────────────────────────────────────────
+
+/** Before the first submission: the gates this creative will pass, who owns each, and where it is now. */
+function ApprovalPath({ task }: { task: Task }) {
+  const { state, user } = useStore()
+  const project = state.projects.find((p) => p.id === task.projectId)
+  const reviewer = state.users.find((u) => u.org === 'client' && u.clientId === project?.clientId)
+  const lead = state.users.find((u) => u.id === project?.ownerId) ?? state.users[0]
+  const uploaded = task.versions.length > 0
+  const steps = [
+    { label: 'Version 1 uploaded', who: user(task.assigneeId)?.name ?? 'Owner to be assigned', done: uploaded },
+    { label: 'Internal review', who: lead.name, done: false, now: uploaded },
+    { label: 'Client review', who: reviewer?.name ?? 'Client reviewer', done: false },
+    { label: 'Approved', who: reviewer?.name ?? 'Client reviewer', done: false },
+    { label: 'Delivered', who: 'Atom', done: false },
+  ]
+  const current = uploaded ? 1 : 0
+  return (
+    <div className="card p-5">
+      <p className="text-sm text-muted">Nothing has been submitted for client review yet. This is the path the creative will take:</p>
+      <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-5">
+        {steps.map((s, i) => (
+          <li key={s.label} className={cx('rounded-xl border px-3 py-3', i === current ? 'border-brand-300 bg-brand-50' : s.done ? 'border-emerald-200 bg-emerald-50/50' : 'border-line')}>
+            <p className={cx('flex items-center gap-1.5 text-xs font-semibold', i === current ? 'text-brand-700' : s.done ? 'text-emerald-700' : 'text-muted')}>
+              {s.done ? <CircleCheck className="size-3.5" /> : <span className="flex size-3.5 items-center justify-center rounded-full border border-current text-[9px]">{i + 1}</span>}
+              {s.label}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-muted">{s.who}</p>
+            {i === current && <p className="mt-1 text-[11px] font-semibold text-brand-700">You are here</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
 
 /** "What was submitted": one version with its file, note, sign-off trail and the feedback given on it. */
 export function VersionPeek({ task, number, onClose, onOpenCreative }: { task: Task; number: number | null; onClose: () => void; onOpenCreative?: (n: number) => void }) {
@@ -694,7 +855,7 @@ export function ApprovalsPanel({
       <section>
         <SectionTitle count={history.length}>Approval history</SectionTitle>
         {history.length === 0 ? (
-          <EmptyState icon={CircleCheck} title="No approval activity yet" body="Submissions, change requests, approvals and delivery are recorded here." />
+          <ApprovalPath task={task} />
         ) : (
           <div className="card scroll-thin overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">

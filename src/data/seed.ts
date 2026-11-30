@@ -24,7 +24,7 @@ import type {
 } from '../domain/types'
 
 // Bump when seed data changes so every browser reloads the fresh demo workspace.
-export const SCHEMA_VERSION = 7
+export const SCHEMA_VERSION = 8
 
 export type Scenario = 'default' | 'lifecycle'
 
@@ -440,6 +440,8 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
   type Spec = {
     id: string; code: string; projectId: string; title: string; category: Category; status: Status; assigneeId?: string
     priority: Priority; start: number; due: number; campaign: string; description: string; asset?: string; sentHoursAgo?: number; heldFrom?: Status
+    /** An earlier round: V1 (this asset) got this feedback, and the current version addresses it. */
+    round1?: { asset: string; note: string; feedback: string[] }
   }
   const extra = (s: Spec): Task => {
     const T = s.id
@@ -449,13 +451,29 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     if (['in_progress', 'on_hold'].includes(s.status)) act(T, s.assigneeId!, at(s.start, 11), 'Moved to In Progress')
     if (s.status === 'on_hold') act(T, 'u_priya', at(-1, 12), 'Put on hold')
     const versions: Version[] = []
+    let fixedIds: string[] = []
+    if (s.asset && s.sentHoursAgo !== undefined && s.round1) {
+      // Round 1: V1 sent ~2.5 days before the current version, client asked for changes.
+      const h = s.sentHoursAgo + 60
+      const f0 = file(T, `${s.code.toLowerCase()}-v1.png`, s.round1.asset, 'creative', s.assigneeId!, ago(h + 3), 1)
+      act(T, s.assigneeId!, ago(h + 3), 'Version 1 uploaded (first rendition)', 'atom')
+      act(T, 'u_ishita', ago(h), 'Version 1 sent for client review')
+      apv(T, 1, 'sent_to_client', 'u_ishita', ago(h))
+      fixedIds = s.round1.feedback.map((text) => fb(T, 1, text, ago(h - 20), 'addressed', 2))
+      apv(T, 1, 'changes_requested', 'u_client', ago(h - 20), s.round1.feedback.join(' · '))
+      act(T, 'u_client', ago(h - 20), `Client feedback received on Version 1 (${s.round1.feedback.length} points)`)
+      act(T, 'u_client', ago(h - 20) , 'Revision requested')
+      versions.push(version({ number: 1, fileIds: [f0], note: s.round1.note, uploadedBy: s.assigneeId!, uploadedAt: ago(h + 3), status: 'changes_requested', sentToClientAt: ago(h), sentToClientBy: 'u_ishita' }))
+    }
     if (s.asset && s.sentHoursAgo !== undefined) {
-      const f = file(T, `${s.code.toLowerCase()}-v1.png`, s.asset, 'creative', s.assigneeId!, ago(s.sentHoursAgo + 3), 1)
-      act(T, s.assigneeId!, ago(s.sentHoursAgo + 3), 'Version 1 uploaded (first rendition)', 'atom')
-      act(T, 'u_ishita', ago(s.sentHoursAgo), 'Version 1 sent for client review')
-      apv(T, 1, 'sent_to_client', 'u_ishita', ago(s.sentHoursAgo))
-      notifications.push({ id: id('ntf'), audience: 'client', taskId: T, message: `${s.title}: Version 1 is ready for your review`, at: ago(s.sentHoursAgo), read: false })
-      versions.push(version({ number: 1, fileIds: [f], note: 'First rendition.', uploadedBy: s.assigneeId!, uploadedAt: ago(s.sentHoursAgo + 3), status: 'client_review', sentToClientAt: ago(s.sentHoursAgo), sentToClientBy: 'u_ishita' }))
+      const n = versions.length + 1
+      const f = file(T, `${s.code.toLowerCase()}-v${n}.png`, s.asset, 'creative', s.assigneeId!, ago(s.sentHoursAgo + 3), n)
+      act(T, s.assigneeId!, ago(s.sentHoursAgo + 3), n === 1 ? 'Version 1 uploaded (first rendition)' : `Version ${n} uploaded`, 'atom')
+      if (fixedIds.length) act(T, s.assigneeId!, ago(s.sentHoursAgo + 3), `Version ${n} addresses ${fixedIds.length} feedback item(s)`, 'atom')
+      act(T, 'u_ishita', ago(s.sentHoursAgo), `Version ${n} sent for client review`)
+      apv(T, n, 'sent_to_client', 'u_ishita', ago(s.sentHoursAgo))
+      notifications.push({ id: id('ntf'), audience: 'client', taskId: T, message: `${s.title}: Version ${n} is ready for your review`, at: ago(s.sentHoursAgo), read: false })
+      versions.push(version({ number: n, fileIds: [f], note: n === 1 ? 'First rendition.' : 'Revision addressing your Version 1 feedback.', uploadedBy: s.assigneeId!, uploadedAt: ago(s.sentHoursAgo + 3), status: 'client_review', sentToClientAt: ago(s.sentHoursAgo), sentToClientBy: 'u_ishita', addressesFeedbackIds: fixedIds }))
     }
     return base({
       id: T, code: s.code, projectId: s.projectId, campaign: s.campaign, title: s.title, category: s.category, status: s.status, heldFrom: s.heldFrom,
@@ -465,10 +483,10 @@ export function buildSeed(scenario: Scenario = 'default', now = new Date()): Wor
     })
   }
   const more: Spec[] = [
-    { id: 't_appstore', code: 'MFS-111', projectId: 'p_app', title: 'App Store Screenshots — App 4.0', category: 'App Assets', status: 'client_review', assigneeId: 'u_kanan', priority: 'high', start: -6, due: 1, campaign: 'App 4.0 release', description: 'Four App Store and Play Store screenshots for the App 4.0 listing.', asset: 'appstore_v1', sentHoursAgo: 20 },
-    { id: 't_cardads', code: 'MFS-112', projectId: 'p_acq', title: 'Credit Card Launch — Meta Carousel Ads', category: 'Performance Marketing Assets', status: 'client_review', assigneeId: 'u_aditi', priority: 'urgent', start: -5, due: 2, campaign: 'Meridian Platinum card', description: 'Three-card Meta carousel for the Platinum credit card launch.', asset: 'card_carousel_v1', sentHoursAgo: 28 },
+    { id: 't_appstore', code: 'MFS-111', projectId: 'p_app', title: 'App Store Screenshots — App 4.0', category: 'App Assets', status: 'client_review', assigneeId: 'u_kanan', priority: 'high', start: -6, due: 1, campaign: 'App 4.0 release', description: 'Four App Store and Play Store screenshots for the App 4.0 listing.', asset: 'appstore_v1', sentHoursAgo: 20, round1: { asset: 'appstore_v0', note: 'Single hero screenshot with the app overview.', feedback: ['We need four screenshots, one feature each: Autosave, Goals, Bill Pay, Security.', 'Put the headline above each phone so it reads in the store grid.'] } },
+    { id: 't_cardads', code: 'MFS-112', projectId: 'p_acq', title: 'Credit Card Launch — Meta Carousel Ads', category: 'Performance Marketing Assets', status: 'client_review', assigneeId: 'u_aditi', priority: 'urgent', start: -5, due: 2, campaign: 'Meridian Platinum card', description: 'Three-card Meta carousel for the Platinum credit card launch.', asset: 'card_carousel_v1', sentHoursAgo: 28, round1: { asset: 'card_carousel_v0', note: 'Single static with all three benefits.', feedback: ['Split the benefits into a three-card carousel, one benefit per card.', 'Show the card render on every card so it is recognisable in the feed.'] } },
     { id: 't_email', code: 'MFS-113', projectId: 'p_brand', title: 'Festive Cashback Email Header', category: 'Banners', status: 'client_review', assigneeId: 'u_kanan', priority: 'medium', start: -3, due: 3, campaign: 'Festive cashback', description: 'Email header for the festive cashback newsletter.', asset: 'email_header_v1', sentHoursAgo: 6 },
-    { id: 't_story', code: 'MFS-114', projectId: 'p_brand', title: 'Autosave Instagram Story Set', category: 'Social Media Creatives', status: 'client_review', assigneeId: 'u_sameer', priority: 'medium', start: -4, due: 4, campaign: 'Autosave launch: Campaign A', description: 'Three-frame Instagram story explaining round-ups.', asset: 'story_v1', sentHoursAgo: 30 },
+    { id: 't_story', code: 'MFS-114', projectId: 'p_brand', title: 'Autosave Instagram Story Set', category: 'Social Media Creatives', status: 'client_review', assigneeId: 'u_sameer', priority: 'medium', start: -4, due: 4, campaign: 'Autosave launch: Campaign A', description: 'Three-frame Instagram story explaining round-ups.', asset: 'story_v1', sentHoursAgo: 30, round1: { asset: 'story_v0', note: 'One-frame story with the round-up message.', feedback: ['Walk through a real example over three frames: spend ₹180, round up to ₹200, save ₹20.', 'Add the story progress bar so it feels native to Instagram.'] } },
     { id: 't_referral', code: 'MFS-115', projectId: 'p_acq', title: 'Referral Programme Static Ads', category: 'Performance Marketing Assets', status: 'in_progress', assigneeId: 'u_kanan', priority: 'medium', start: -2, due: 6, campaign: 'Refer & earn', description: 'Four static ads for the refer-a-friend programme (Meta + Google Display).' },
     { id: 't_goalsvideo', code: 'MFS-116', projectId: 'p_app', title: 'Goals Feature Explainer Video', category: 'In-app Videos', status: 'in_progress', assigneeId: 'u_sameer', priority: 'high', start: -4, due: 9, campaign: 'Goals feature launch', description: '30-second explainer for the Goals feature, for YouTube and the app.' },
     { id: 't_faq', code: 'MFS-117', projectId: 'p_brand', title: 'Website FAQ Illustrations', category: 'Other', status: 'assigned', assigneeId: 'u_kanan', priority: 'low', start: 1, due: 12, campaign: 'Website refresh', description: 'Six spot illustrations for the help-centre FAQ pages.' },
